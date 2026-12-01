@@ -46,7 +46,7 @@ globalThis.__luachCollectors.komo = async (JOB) => {
           classes: [...el.querySelectorAll(".modaaWNewUl li")].map((li) => li.className.trim()),
           parking: info("חניות"), balconies: info("מרפסות"),
           furniture: clean(el.querySelector(".furnitureDesc")?.textContent).replace(/^הסבר על הריהוט\s*:?\s*/, "") || null,
-          images: [...new Set([...el.querySelectorAll("img")].map((i) => pic(i.getAttribute("src") || i.getAttribute("data-lazy"))).filter(Boolean))].slice(0, 12),
+          images: [...new Set([...el.querySelectorAll("img")].map((i) => pic(i.getAttribute("src") || i.getAttribute("data-lazy"))).filter(Boolean))].slice(0, 24),
           address: decodeURIComponent(el.querySelector("#mapCanvasW")?.getAttribute("addr") || "") || null,
         };
       }

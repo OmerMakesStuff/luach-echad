@@ -35,7 +35,7 @@ globalThis.__luachCollectors.madlan = async (JOB) => {
     generalCondition: p.generalCondition,
     addressDetails: { city: p.addressDetails?.city, neighbourhood: p.addressDetails?.neighbourhood,
       streetName: p.addressDetails?.streetName, streetNumber: p.addressDetails?.streetNumber },
-    locationPoint: p.locationPoint, images: (p.images || []).slice(0, 12).map((i) => ({ imageUrl: i.imageUrl })),
+    locationPoint: p.locationPoint, images: (p.images || []).slice(0, 24).map((i) => ({ imageUrl: i.imageUrl })),
     poc: { type: p.poc?.type }, eventsHistory: p.eventsHistory, firstTimeSeen: p.firstTimeSeen,
     parkWalkTime: p.parkWalkTime,
     insights: (p.insights?.insights || []).map((i) => i.tradeoff?.value).filter(Boolean),

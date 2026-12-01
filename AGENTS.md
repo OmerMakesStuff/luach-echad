@@ -77,7 +77,9 @@ application/json` on every POST, and no `Origin` header.
 | `POST profiles/<id>/ads/<ad id>/detail` | read one ad's full page now (one page view) |
 | `POST profiles/<id>/ads/<ad id>` `{status?, note?}` | mark an ad (a summary is set from the shell: `set ... --summary`) |
 | `POST profiles/<id>/paste` `{text, url?}` | add an ad the person saw elsewhere, from its text (nothing is fetched; a phone number in the text is kept as `phones`, for the person to call: never copy it elsewhere); answers `{id, known, missing}` |
-| `POST profiles/<id>/ads/<ad id>/remove` | remove a pasted ad (ids that start with `paste:` only) |
+| `POST profiles/<id>/ads/<ad id>/remove` | remove a pasted ad, or one from a Facebook group (ids that start with `paste:` or `facebook:`) |
+| `POST profiles/<id>/facebook` `{groups: [...]}` | the search's Facebook groups (up to 5 `https://www.facebook.com/groups/...` links) |
+| `POST facebook` `{rest?, steps?, on?, agree?}` | Facebook settings. **Never switch it on for the person (`on: true`):** it needs their own agreement to the risk in the app's window (`agree` = the version of the risk text they read). Facebook's terms forbid automated reading and the risk is to their account. Off: `{on: false}` |
 | `POST profiles/<id>/delete` | delete a search: its file moves to `data/removed/`, nothing is erased. Ask the person first |
 | `GET status` | when each thing the app depends on was last updated (the Bank of Israel interest, each board, the extension, the searches, the automatic check, places around, address lookup, the version check), with `state` ok / warn / bad / none and the last error. Read it before telling the person a number is current |
 | `POST auto` `{hours}` | the searches check themselves every `hours` (6, 12 or 24; 0 = off) while the app runs, and a desktop notice tells of a new flat that fits. `GET me` shows it under `auto`. The person's choice: do not switch it on for them |
@@ -96,7 +98,7 @@ application/json` on every POST, and no `Origin` header.
   "sqm_min": null,
   "private_only": true,
   "access": {"need": true, "max_floor": 1},
-  "features": {"parking": "nice", "mamad": "must"},
+  "features": {"parking": "nice", "mamad": "any", "shelter": "any"},
   "hide": ["roommates", "religious", "basement"]
 }
 ```
@@ -113,7 +115,10 @@ price per square metre (`market.per` is `sqm`, `market.km` the radius used), eac
 hold `key_money`, `odd_price`, `new_build`, `needs_work`, `renewal` or `rented` (read from the ad, so not certain).
 A purchase search needs extension 1.1 or newer; the app says so when it meets an older one.
 
-`access.need` = no stairs: an elevator, or a floor up to `max_floor`. Feature keys are in `meta.features`.
+`access.need` = no stairs: an elevator, or a floor up to `max_floor`. Feature keys are in `meta.features`; each is
+`nice` (a plus in the score), `must`, or `any` (at least one of the features marked `any` must be there: ממ"ד or
+מקלט). An ad's `features_open` lists the features its board did not say either way (yad2's lists never tell about
+a מקלט, only its full ad does): a must among them makes the fit `maybe`, never `no`.
 
 ## 🗂️ Where things are
 

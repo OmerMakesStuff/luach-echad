@@ -55,6 +55,10 @@ YAD2_TYPES = {"דירה": "apartment", "יחידת דיור": "unit", "דירת 
               "גג/פנטהאוז": "roof", "סטודיו/ לופט": "studio", "סטודיו/לופט": "studio", "מרתף/ פרטר": "basement",
               "מרתף/פרטר": "basement", "בית פרטי/ קוטג'": "house", "בית פרטי/קוטג'": "house", "דו משפחתי": "house",
               "דופלקס": "duplex", "טריפלקס": "duplex", "חניה": "parking", "מחסן": "storage", "מגרשים": "land"}
+# What a board's full ad never says either way: such a feature stays open (unknown), never "has none".
+# Checked 30.11.2026 on a live full ad of each: Komo lists 14 things and no מקלט; Homeless 12 icons, no מקלט or
+# accessibility. yad2's and Madlan's full ads cover all of FEATURES.
+BLIND = {"komo": ["shelter"], "homeless": ["accessible", "shelter"]}
 YAD2_MAP_FEATURES = {"elevator": "elevator", "accessibility": "accessible", "shelter": "mamad", "parking": "parking",
                      "balcony": "balcony", "airConditioner": "ac", "furniture": "furnished", "renovated": "renovated",
                      "pets": "pets", "bars": "bars"}
@@ -83,11 +87,18 @@ def yad2_url(city, prefs, margin):
     return f"https://www.yad2.co.il/realestate/{'forsale' if deal_of(prefs) == 'sale' else 'rent'}?" + urlencode(q)
 
 
-def yad2_item(a, tagged):
-    """a: the collector's slim list item. tagged: {map feature: set of tokens}, or None when the map did not answer."""
+def yad2_item(a, tagged, cut=()):
+    """a: the collector's slim list item. tagged: {map feature: set of tokens}, or None when the map did not answer.
+    cut: the map features whose answer stopped at the map's cap, so an ad missing from them may still have it.
+    A feature map that was read whole tells about every ad of the search, also one that is not on the map."""
     token = a["token"]
     on_map = bool(a.get("onMap"))
     feats = sorted({YAD2_MAP_FEATURES[f] for f, tokens in (tagged or {}).items() if token in tokens and f in YAD2_MAP_FEATURES})
+    whole = {YAD2_MAP_FEATURES[f] for f in (tagged or {}) if f not in cut and f in YAD2_MAP_FEATURES}
+    # features_open: the ones whose absence is not known (a cut map, or no map answer for this ad at all)
+    # (the map has no filter at all for some features, מקלט among them: those stay open until the full ad is read)
+    open_ = sorted(set(FEATURES) - whole - set(feats))
+    knows = tagged is not None and (on_map or whole)
     return {
         "id": "yad2:" + token, "board": "yad2", "native_id": token,
         "url": "https://www.yad2.co.il/realestate/item/" + token,
@@ -100,7 +111,7 @@ def yad2_item(a, tagged):
         # The list already says when the board shows a struck-out earlier price.
         **({"board_events": [{"at": None, "price": a["priceBefore"], "kind": "before"}]}
            if a.get("priceBefore") and a.get("price") and a["priceBefore"] != a["price"] else {}),
-        **({"features": feats, "features_known": True} if tagged is not None and on_map else {}),
+        **({"features": feats, "features_known": True, "features_open": open_} if knows else {}),
     }
 
 
@@ -109,7 +120,7 @@ def yad2_detail(d):
     dates = d.get("dates") or {}
     out = {
         "features": sorted({YAD2_DETAIL_FEATURES[k] for k, v in inp.items() if v is True and k in YAD2_DETAIL_FEATURES}),
-        "features_known": True,
+        "features_known": True, "features_open": [],
         "description": meta.get("description"), "furniture": d.get("furnitureInfo"),
         "entrance": add.get("entranceDate"), "immediate": bool(inp.get("isImmediateEntrance")),
         "entrance_flexible": bool(add.get("isEnterDateFlexible")),
@@ -176,7 +187,7 @@ def madlan_item(a):
         "type_raw": a.get("buildingClass"), "city": ad.get("city"), "hood": ad.get("neighbourhood"),
         "street": ad.get("streetName"), "house_no": _int(ad.get("streetNumber")) or ad.get("streetNumber"),
         "lat": pt.get("lat"), "lon": pt.get("lng"),
-        "images": [MADLAN_IMG + i["imageUrl"] for i in a.get("images") or [] if i.get("imageUrl")][:12],
+        "images": [MADLAN_IMG + i["imageUrl"] for i in a.get("images") or [] if i.get("imageUrl")][:24],
         "listed_at": a.get("firstTimeSeen"), "board_events": events,
         "insights": [MADLAN_EN.get(t, t) for t in a.get("insights") or [] if t in MADLAN_EN or re.search("[א-ת]", t)],
         "park_walk_min": _int(a.get("parkWalkTime")),
@@ -195,7 +206,7 @@ def madlan_detail(d):
         feats.add("renovated")
     rail = d.get("closestRailStation") or {}
     return {
-        "features": sorted(feats), "features_known": True,
+        "features": sorted(feats), "features_known": True, "features_open": [],
         "description": d.get("description"), "furniture": d.get("furnitureDetails"),
         "entrance": d.get("availableDate"), "immediate": d.get("availabilityType") == "immediate",
         "top_floor": _int(d.get("floors")), "on_pillars": bool(am.get("buildingOnStilts")),
@@ -293,7 +304,7 @@ def komo_detail(d):
         feats.add("renovated")
     ent = re.match(r"(\d{2})/(\d{2})/(\d{4})", d.get("entrance") or "")
     out = {
-        "features": sorted(feats), "features_known": True, "elevator_known": True,
+        "features": sorted(feats), "features_known": True, "elevator_known": True, "features_open": BLIND["komo"],
         "seller": "private" if "פרטי" in (d.get("seller") or "") else "agent",
         "description": d.get("description"), "furniture": d.get("furniture"), "condition": d.get("condition"),
         "updated_at": _ago(d.get("updated")),
@@ -359,7 +370,8 @@ def homeless_detail(d):
     out = {"description": d.get("description"), "sqm": _int(d.get("sqm")),
            "for_roommates": "room-mates" in (d.get("on") or [])}
     if d.get("known"):
-        out.update(features=sorted({HOMELESS_ON[c] for c in d["on"] if c in HOMELESS_ON}), features_known=True, elevator_known=True)
+        out.update(features=sorted({HOMELESS_ON[c] for c in d["on"] if c in HOMELESS_ON}), features_known=True, elevator_known=True,
+                   features_open=BLIND["homeless"])
     top = re.search(r"מתוך\s*(\d+)", d.get("floor") or "")
     out["top_floor"] = _int(top.group(1)) if top else None
     tax = _int(re.sub(r"\D", "", d.get("arnona2m") or "") or None)
@@ -378,7 +390,7 @@ BILLS_HE = {"arnona": "ארנונה", "water": "מים", "electricity": "חשמ�
 # ---------------- an ad the person pasted in ----------------
 # Text from anywhere: a Facebook or WhatsApp post, a board we do not read, a friend's message. Nothing is fetched:
 # the person brings the text (and, if they like, the link they took it from) and it becomes one more ad on the board.
-OTHER = {"paste": "הודבקה"}
+OTHER = {"paste": "הודבקה", "facebook": "פייסבוק"}
 HE = "֐-׿"
 NUM_WORDS = {"חדר": 1, "שני": 2, "שניים": 2, "שתי": 2, "שלושה": 3, "שלוש": 3, "ארבעה": 4, "ארבע": 4, "חמישה": 5, "חמש": 5, "שישה": 6, "שש": 6}
 FLOOR_WORDS = {"קרקע": 0, "ראשונה": 1, "שנייה": 2, "שניה": 2, "שלישית": 3, "רביעית": 4, "חמישית": 5, "שישית": 6,
@@ -397,6 +409,55 @@ def phone_of(s):
     if not re.fullmatch(r"0\d{8,9}", d):
         return None
     return f"{d[:3]}-{d[3:]}" if len(d) == 10 else f"{d[:2]}-{d[2:]}"
+
+
+# ---- Facebook groups (only when the person switched it on): a post becomes an ad the way pasted text does ----
+# What kind of post it is. Found on 48 posts of three groups (21.11.2026): flats to rent, "looking for a flat",
+# rooms in a shared flat, offices, sales. Only an offer of the search's own deal becomes an ad.
+FB_WANTED = re.compile(r"מחפש(?:ת|ים|ות)?\s+(?:\S+\s+){0,2}?(?:דירה|דירת|יחידת|לשכור|להשכרה|לקנות|\d)|דרוש(?:ה)?\s+(?:לי\s+)?דירה|מעוניי?נ(?:ת|ים)?\s+(?:לשכור|לקנות)")
+FB_SEEKS_TENANT = re.compile(r"מחפש(?:ת|ים|ות)?\s+(?:מחליפ|שות[פף]|דייר|שוכר|קונ)")
+FB_OFFER = re.compile(r"להשכרה|השכרה|להשכיר|ה?תפנ[הי]|מתפנ[הי]|שכר דירה|שכ\"ד|שכירות|למכירה|מוכר(?:ים|ת)?\s+דירה")
+FB_SALE = re.compile(r"למכירה|מוכר(?:ים|ת)?\s+(?:את\s+)?דירה")
+FB_ROOM = re.compile(r"דירת שותפים|מחפש(?:ת|ים|ות)?\s+שות[פף]|ה?תפנה חדר|מתפנה חדר|חדר בדירת|חדר האחרון")
+FB_OFFICE = re.compile(r"משרד(?! תיווך)|עורכי דין|קליניקה|חנות|מסחרי")
+FB_FLAT_PRICE = re.compile(r"(?:דירה|דירת|יחידת).{0,200}?\d{1,2}[,.]?\d{3}\s*(?:₪|ש[\"״']?ח)", re.S)
+
+
+def post_kind(text):
+    """rent | sale | room | office | wanted | other"""
+    head = text[:200]
+    if FB_WANTED.search(head) and not FB_SEEKS_TENANT.search(head):
+        return "wanted"
+    if not FB_OFFER.search(text) and not FB_SEEKS_TENANT.search(text) and not FB_FLAT_PRICE.search(text):
+        return "other"
+    if FB_SALE.search(head) and not re.search(r"להשכרה", head):
+        return "sale"
+    if FB_OFFICE.search(head) and not re.search(r"דירה|דירת|יחידת", head):
+        return "office"
+    if FB_ROOM.search(text):
+        return "room"
+    return "rent"
+
+
+def facebook_item(post, city_name, hoods, deal="rent", group=None):
+    """One post of a Facebook group as our ad, or None when it is not an offer of the search's deal. The reader
+    of the paste box reads it; no phone number and no writer's name is kept (the collector cut them already)."""
+    text = str(post.get("text") or "").strip()
+    if len(text) < 15 or post_kind(text) != deal:
+        return None
+    url = post.get("url") if re.match(r"https://www\.facebook\.com/groups/[^\s\"'<>]{3,200}$", post.get("url") or "") else None
+    out, missing = pasted_item(text, url, city_name, hoods, deal)
+    if out.get("price") is None and out.get("rooms") is None:
+        return None   # not enough of a flat to show
+    out["board"] = "facebook"
+    out["phones"] = []
+    if post.get("id"):
+        out["native_id"] = str(post["id"])[:40]
+    out["id"] = "facebook:" + out["native_id"]
+    out["images"] = [u for u in post.get("photos") or [] if re.match(r"https://[^/]*fbcdn\.net/", u)][:6] or None
+    out["fb_group"] = group
+    out["listed_at"] = post.get("time")
+    return out
 
 
 def pasted_item(text, url, city_name, hoods, deal="rent"):
@@ -450,10 +511,19 @@ def pasted_item(text, url, city_name, hoods, deal="rent"):
 
     lead, name = r"(?:ב?רחוב|ב?רח['׳]|ב?שד(?:רות|['׳]))\s+", "([" + HE + r"\"'׳ -]{2,28}?)"
     stop = r"(?:קומה|קומת|ליד|פינת|דירה|דירת|להשכרה|למכירה|קרוב|מול|כניסה|במחיר|מחיר|ב[" + HE + r"]{3,})"
-    m = (re.search(lead + name + r"\s+(\d{1,3})(?!\d)", flat)  # a name of several words ends at its house number
-         or re.search(lead + name + r"(?=\s*(?:[,.!?:;)(]|$)|\s+" + stop + r"(?![" + HE + "]))", flat))
+    count = r"\s*(?:חד|חדר|rooms?|מ[\"״']?ר|מטר|ש[\"״']?ח|₪|אלף)"   # "3 חדרים" is not a house number
+    m = (re.search(lead + name + r"\s+(\d{1,3})(?!\d)(?![.,]\d)(?!" + count + ")", flat)  # a name of several words ends at its house number
+         or re.search(lead + name + r"(?=\s*(?:[,.!?:;)(]|$)|\s+" + stop + r"(?![" + HE + "]))", flat)
+         or re.search(lead + name + r"(?=\s+\d(?:[.,]5)?" + count + ")", flat))   # the street, then straight the rooms
     out["street"] = m.group(1).strip(" -") if m else None
-    out["house_no"] = _int(m.group(2)) if m and m.lastindex == 2 else None
+    if out["street"]:
+        # free text runs on: "וייסבורג פתח תקוה", "שמואל סלנט דירת ..." -> the street alone
+        city_words = set(re.split(r"[\s/-]+", city_name or "")) | {"תקוה", "תקווה", "פ\"ת", "פ״ת", "ת\"א", "ר\"ג"}
+        words = out["street"].split()
+        while len(words) > 1 and (words[-1] in city_words or words[-1] in ("דירת", "דירה", "יחידת", "בית", "ב")):
+            words.pop()
+        out["street"] = " ".join(words) if words and " ".join(words) not in ("ועד", "ועד בית") else None
+    out["house_no"] = _int(m.group(2)) if m and m.lastindex == 2 and out["street"] else None
     out["hood"] = next((h for h in sorted(hoods, key=len, reverse=True) if len(h) > 3 and h in flat), None)
 
     out["type"] = next((t for word, t in KOMO_TYPES if word in flat and t not in NOT_A_HOME), "apartment")
@@ -478,6 +548,14 @@ def pasted_item(text, url, city_name, hoods, deal="rent"):
     return out, missing
 
 
+NEGATION = re.compile(r"(לא|ללא|בלי|אינו|אינה|אין|איננו|איננה)\s+(\S+\s+){0,2}[ולבהמשכ]{0,2}$")
+
+
+def _said(pattern, text):
+    """The pattern appears and is not denied just before it: "לא מתאים לשומרי שבת" is the opposite of the flag."""
+    return any(not NEGATION.search(text[max(0, m.start() - 30):m.start()]) for m in re.finditer(pattern, text))
+
+
 def read_text(ad):
     """Things owners write in the text that the board's own fields get wrong or do not have."""
     text = " ".join(filter(None, [ad.get("description"), ad.get("furniture")]))
@@ -486,7 +564,7 @@ def read_text(ad):
         return {"flags": flags, "included": [], "excluded": []}
     if re.search(r"מחפש\S* שות|שותף או שותפה|משותפ\S* לכל|מטבח\S* (ענק\S* )?(מאובזר )?ו?משותפ|והמטבח משותפים|לאישה בלבד|לבחורה בלבד", text):
         flags.append("roommates")
-    if re.search(r"שומרי שבת|שומרי תורה|חרדי|חרדלי|לדתיים|יחיד דתי|זוג דתי|מסורתיים/דתיים|כשרות", text):
+    if _said(r"שומרי שבת|שומרי תורה|חרדי|חרדלי|לדתיים|יחיד דתי|זוג דתי|מסורתיים/דתיים|כשרות", text):
         flags.append("religious")
     if ad.get("type") == "basement" or (re.search(r"מרתף|תת.?קרקעי|חצר אנגלית", text) and not re.search(r"(לא|אינה|שאינה|אינו) ב?מרתף", text)):
         flags.append("basement")

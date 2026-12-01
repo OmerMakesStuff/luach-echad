@@ -30,7 +30,7 @@ globalThis.__luachCollectors.homeless = async (JOB) => {
           on: [...doc.querySelectorAll(".IconOption.on")].map(icon).filter(Boolean),
           known: doc.querySelectorAll(".IconOption.on, .IconOption.off").length > 0,
           floor: kv["קומה"], sqm: kv['מ"ר'], entrance: kv["כניסה"], arnona2m: kv["ארנונה לחודשיים"],
-          images: [...new Set(imgs)].slice(0, 12),
+          images: [...new Set(imgs)].slice(0, 24),
         };
       } catch (e) { errors.push(`${String(e).slice(0, 80)} מודעה ${id}`); }
       await sleep(PAUSE);

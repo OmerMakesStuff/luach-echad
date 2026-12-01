@@ -101,6 +101,11 @@ def load_profile(pid):
         p["ads"] = {i: dict(r, **mine.get(i, {})) for i, r in s["ads"].items()}
         p["ads"].update(p.pop("own", None) or {})  # ads this person pasted in: theirs, not the city's
         p["meta"] = dict(p["meta"], last_sync=s["meta"].get("last_sync"), syncs=s["meta"].get("syncs") or [])
+    for r in p["ads"].values():
+        # A home of 1 or 12 m² is a typo of the owner's: an unknown size, not a reason to rule the flat out or a
+        # price per m² of millions (storage rooms and parking spots keep theirs).
+        if r.get("sqm") is not None and r["sqm"] < 15 and r.get("type") not in boards.NOT_A_HOME:
+            r["sqm"] = None
     return p
 
 
@@ -174,9 +179,12 @@ def clean_prefs(raw):
         "private_only": bool(raw.get("private_only")),
         "access": {"need": bool((raw.get("access") or {}).get("need")),
                    "max_floor": int((raw.get("access") or {}).get("max_floor") or 0)},
-        "features": {k: v for k, v in (raw.get("features") or {}).items() if k in boards.FEATURES and v in ("must", "nice")},
+        "features": {k: v for k, v in (raw.get("features") or {}).items() if k in boards.FEATURES and v in ("must", "nice", "any")},
         "hide": [h for h in raw.get("hide") or [] if h in ("roommates", "religious", "basement")],
     }
+    groups = list(dict.fromkeys(g for g in map(fb_group, raw.get("fb_groups") or []) if g))[:FB_GROUPS]
+    if groups:
+        out["fb_groups"] = groups
     if len(towns) > 1:
         out["cities"] = towns
         out["hoods_in"] = {n: [h for h in chosen.get(n) or [] if h in {x["name"] for x in CITIES[n]["hoods"]}] for n in towns}
@@ -333,7 +341,9 @@ def merge_ad(p, norm, now, from_detail=False):
             rec["changes"].append({"at": now, "field": "back", "from": rec["gone_since"], "to": None})
             rec["gone_since"] = None
             result = "changed"
-    feats = norm.pop("features", None)
+    feats, open_ = norm.pop("features", None), norm.pop("features_open", None)
+    if open_ is not None and (from_detail or not rec.get("detail_at")):
+        rec["features_open"] = open_  # after a full ad, a list item cannot make its features unknown again
     if feats is not None:
         # A full ad replaces the list; a list item (yad2's map tags) only adds, so it cannot wipe what the full ad said.
         rec["features"] = feats if from_detail or not rec.get("detail_at") else sorted(set(rec["features"]) | set(feats))
@@ -370,6 +380,13 @@ def km_between(a, b):
     return 6371 * 2 * math.asin(math.sqrt(h))
 
 
+def open_of(ad):
+    """The features this record's board did not say either way (also for ads stored before BLIND existed)."""
+    if not ad.get("features_known"):
+        return set()
+    return set(ad["features_open"]) if "features_open" in ad else set(boards.BLIND.get(ad.get("board"), ()))
+
+
 def feats_of(ad):
     f = set(ad.get("features") or [])
     if ad.get("condition_renovated"):
@@ -381,6 +398,7 @@ def fit_of(ad, prefs, text):
     """("yes" | "maybe" | "no", why not, what is not known, what to ask about)."""
     no, unknown, warn = [], [], []
     feats, known, floor = feats_of(ad), ad.get("features_known"), ad.get("floor")
+    is_known = lambda f: known and f not in open_of(ad)  # a board may know some features only
     if ad.get("type") in boards.NOT_A_HOME:
         return "no", ["לא דירה: " + boards.TYPES[ad["type"]]], [], []
     price = ad.get("price")
@@ -407,13 +425,23 @@ def fit_of(ad, prefs, text):
                 warn.append("בניין על עמודים: קומה 1 היא שתי קומות מדרגות")
         elif floor is None:
             unknown.append("לא צוינה קומה")
-        elif not (known or ad.get("elevator_known")):
+        elif not (is_known("elevator") or ad.get("elevator_known")):
             unknown.append(f"קומה {floor}, לא ידוע אם יש מעלית")
         else:
             no.append(f"קומה {floor} בלי מעלית")
     for f, level in prefs.get("features", {}).items():
         if level == "must" and f not in feats:
-            (no if known else unknown).append(("אין " if known else "לא ידוע אם יש ") + boards.FEATURES[f])
+            (no if is_known(f) else unknown).append(("אין " if is_known(f) else "לא ידוע אם יש ") + boards.FEATURES[f])
+    # "one of these": at least one of the features marked so (ממ"ד או מקלט)
+    anyof = [f for f, level in prefs.get("features", {}).items() if level == "any" and f in boards.FEATURES]
+    if anyof and not feats & set(anyof):
+        names = " או ".join(boards.FEATURES[f] for f in anyof)
+        if all(is_known(f) for f in anyof):
+            no.append("אין " + names)
+        else:  # "אין ממ"ד, לא ידוע אם יש מקלט": say which one is still open
+            gone_ = [boards.FEATURES[f] for f in anyof if is_known(f)]
+            unknown.append(("אין " + " או ".join(gone_) + ", " if gone_ else "")
+                           + "לא ידוע אם יש " + " או ".join(boards.FEATURES[f] for f in anyof if not is_known(f)))
     hide_he = {"roommates": "מודעת שותפים", "religious": "מיועד לשומרי שבת / דתיים", "basement": "מרתף"}
     for flag in prefs.get("hide", []):
         if flag in text["flags"]:
@@ -428,7 +456,8 @@ def area_of(ad, prefs, centers):
         return "in", None
     dists = [d for d in (km_between(ad, c) for c in centers) if d is not None]
     dist = min(dists) if dists else None
-    if ad.get("hood") in prefs["hoods"] or (dist is not None and dist <= 0.45):
+    named = ad.get("hood") in prefs["hoods"] or (street_key(ad.get("hood")) and street_key(ad.get("hood")) in {street_key(h) for h in prefs["hoods"]})
+    if named or (dist is not None and dist <= 0.45):  # a name however spelled ("קריית מטלון" = "קרית מטלון")
         return "in", dist
     if dist is None:
         return "unknown", None
@@ -444,6 +473,14 @@ def _words(street):
     return words or ({_key(street)} if _key(street) else set())  # "אחד העם", "ברץ": a name of short words counts whole
 
 
+def street_key(street):
+    """One street however a board spells it: "שיינקין" = "שינקין", "זבוטינסקי" = "ז'בוטינסקי", "שד' רוטשילד" =
+    "רוטשילד". The letters ו and י (written or left out by taste) and every sign are dropped."""
+    s = re.sub(r"^\s*(רחוב|רח'|רח׳|שדרות|שד'|שד׳|שד\.|דרך|סמטת|סמ')\s+", "", street or "")
+    s = re.sub(r"[^א-ת]", "", s)
+    return re.sub(r"[וי]", "", s) if len(s) >= 3 else ""
+
+
 def same_flat(a, b):
     """Two ads from different boards that are one flat: same rooms, price within 5%, similar size, same place."""
     if a.get("rooms") != b.get("rooms") or not a.get("price") or not b.get("price"):
@@ -453,7 +490,7 @@ def same_flat(a, b):
     if a.get("sqm") and b.get("sqm") and abs(a["sqm"] - b["sqm"]) > 0.2 * b["sqm"]:
         return False
     same_text = _key(a.get("description")) and _key(a.get("description")) == _key(b.get("description"))
-    same_street = _words(a.get("street")) & _words(b.get("street"))
+    same_street = (_words(a.get("street")) & _words(b.get("street"))) or (street_key(a.get("street")) and street_key(a.get("street")) == street_key(b.get("street")))
     same_house = a.get("house_no") and str(a.get("house_no")) == str(b.get("house_no"))
     exact = a["price"] == b["price"] and a.get("sqm") and a.get("sqm") == b.get("sqm")
     same_floor = a.get("floor") is not None and a.get("floor") == b.get("floor")
@@ -732,9 +769,13 @@ def build_views(p, me=people.OWNER):
             continue
         text = texts[ad["id"]]
         twins = [by_id[s] for s, prim in dup.items() if prim == ad["id"]]
-        merged = dict(ad)
+        merged = dict(ad, features_open=sorted(open_of(ad)))
         for t in twins:  # what the other board knows and this one does not
             merged["features"] = sorted(feats_of(merged) | feats_of(t))
+            # a feature stays open only when no board that knows its features says it
+            opens = [set(merged.get("features_open") or ()) if merged.get("features_known") else None, open_of(t) if t.get("features_known") else None]
+            opens = [o for o in opens if o is not None]
+            merged["features_open"] = sorted(set.intersection(*opens)) if opens else []
             merged["features_known"] = merged.get("features_known") or t.get("features_known")
             for k in ("description", "insights", "park_walk_min", "rail", "vaad", "arnona", "top_floor", "board_events", "condition"):
                 if not merged.get(k) and t.get(k):
@@ -769,7 +810,7 @@ def build_views(p, me=people.OWNER):
             v["in_city"] = town  # a search over several cities: which of them this flat belongs to
         v.update(
             images=merged.get("images") or [], features=sorted(feats_of(merged)),
-            features_known=bool(merged.get("features_known")),
+            features_known=bool(merged.get("features_known")), features_open=merged.get("features_open") or [],
             boards=[{"id": x["id"], "board": x["board"], "url": x["url"], "price": x.get("price"), "seller": x.get("seller"),
                      "last_seen": x.get("last_seen"), "has_detail": bool(x.get("detail_at")), "images": len(x.get("images") or [])}
                     for x in [ad] + twins],
@@ -818,15 +859,19 @@ class BridgeError(RuntimeError):
 # until it asks; its answer comes back in a call of its own. Three requests exist: navigate, collect, notify.
 EXT = {"seen": 0.0, "version": None, "asked": None, "asked_at": 0.0}
 JOBS = queue.Queue()
+# The separate Facebook extension (extension-facebook/, installed only by a person who chose it) asks for its own
+# requests: only Facebook's go to it, and none of the boards' ever do.
+EXT_FB = {"seen": 0.0, "version": None, "asked": None}
+JOBS_FB = queue.Queue()
 ANSWERS = {}  # job id -> {"event", "result"}
 NO_BROWSER = ("התוסף של לוח אחד לא מחובר. צריך כרום פתוח במחשב הזה, עם התוסף מותקן ומופעל, "
               "והדף הזה פתוח בו. הוראות ההתקנה ב-README")
 
 
-def ext_here():
+def ext_here(folder="extension"):
     """The version of the extension's files in this folder."""
     try:
-        return str(json.loads((ROOT / "extension" / "manifest.json").read_text(encoding="utf-8")).get("version") or "")
+        return str(json.loads((ROOT / folder / "manifest.json").read_text(encoding="utf-8")).get("version") or "")
     except (OSError, ValueError):
         return ""
 
@@ -848,16 +893,21 @@ def browser_ready():
     return time.time() - EXT["seen"] < 50
 
 
+def fb_ext_ready():
+    return time.time() - EXT_FB["seen"] < 50
+
+
 def ext_call(cmd, args, timeout):
+    fb = args.get("board") == "facebook" or "facebook.com/" in str(args.get("url") or "")
     for _ in range(24):  # the app's page wakes the extension when it opens; give it a moment
-        if browser_ready():
+        if fb_ext_ready() if fb else browser_ready():
             break
         time.sleep(0.5)
     else:
-        raise BridgeError(NO_BROWSER)
+        raise BridgeError("התוסף של פייסבוק לא מחובר. הוא תוסף נפרד: מתקינים אותו לפי ההוראות בחלון \"פייסבוק\"" if fb else NO_BROWSER)
     job = {"id": secrets.token_hex(6), "cmd": cmd, "args": args}
     slot = ANSWERS[job["id"]] = {"event": threading.Event(), "result": None}
-    JOBS.put(job)
+    (JOBS_FB if fb else JOBS).put(job)
     try:
         if not slot["event"].wait(timeout + 20):
             raise BridgeError("הדפדפן לא ענה בזמן. האם כרום עדיין פתוח?")
@@ -871,7 +921,10 @@ def ext_call(cmd, args, timeout):
 
 def ext_poll(body):
     """One call from the extension. With "done": its answer to a request (it does not wait). Otherwise: hand it the
-    next request, waiting up to 20 s for one. Several requests can be out at once, one per board."""
+    next request, waiting up to 20 s for one. Several requests can be out at once, one per board.
+    The Facebook extension says role "facebook" and gets only Facebook's requests."""
+    if body.get("role") == "facebook":
+        return fb_poll(body)
     EXT.update(seen=time.time(), version=str(body.get("version") or "")[:20])
     done = body.get("done")
     if isinstance(done, dict):
@@ -899,6 +952,32 @@ def ext_poll(body):
     return {"job": None}
 
 
+def fb_poll(body):
+    EXT_FB.update(seen=time.time(), version=str(body.get("version") or "")[:20])
+    done = body.get("done")
+    if isinstance(done, dict):
+        slot = ANSWERS.get(done.get("id"))
+        if slot:
+            slot["result"] = done
+            slot["event"].set()
+        return {"job": None}
+    here = ext_here("extension-facebook")
+    if here and EXT_FB["version"] != here and EXT_FB["asked"] != (EXT_FB["version"], here):
+        EXT_FB["asked"] = (EXT_FB["version"], here)   # an update brought newer files: it reloads itself, once
+        return {"job": None, "reload": here}
+    end = time.time() + 20
+    while time.time() < end:
+        try:
+            job = JOBS_FB.get(timeout=max(0.1, end - time.time()))
+        except queue.Empty:
+            break
+        if job["id"] in ANSWERS:
+            EXT_FB["seen"] = time.time()
+            return {"job": job}
+    EXT_FB["seen"] = time.time()
+    return {"job": None}
+
+
 def bridge(cmd, timeout=60, **args):
     """Ask the browser for one thing: navigate (url), collect (board, job), close (board) or notify (title, text,
     url)."""
@@ -910,7 +989,7 @@ def bridge(cmd, timeout=60, **args):
 def done_with(board):
     """Close the board's work tab the moment its reading ends, however it ended. (An extension from before 1.2
     does not know the request and closes its tabs two minutes after the last one.)"""
-    if not browser_ready():
+    if not (fb_ext_ready() or hasattr(LOCAL, "browser") if board == "facebook" else browser_ready()):
         return
     try:
         bridge("close", board=board, timeout=15)
@@ -942,7 +1021,7 @@ def wants_detail(rec, prefs, now):
     return parse_time(at) < parse_time(now) - timedelta(days=7)
 
 
-SYNC = {"running": False, "profile": None, "steps": [], "done": [], "error": None, "finished": None}
+SYNC = {"running": False, "profile": None, "steps": [], "done": [], "error": None, "finished": None, "sources": []}
 STATE_FILE = ROOT / "data" / "state.json"
 FIX_URL = {"yad2": "https://www.yad2.co.il/realestate/rent", "madlan": "https://www.madlan.co.il/for-rent",
            "komo": "https://account.komo.co.il/", "homeless": "https://www.homeless.co.il/rent/"}
@@ -1008,6 +1087,11 @@ def status():
     a = auto_state()
     out.append({"key": "auto", "at": (a.get("last") or {}).get("at"), "detail": {"hours": a.get("hours")},
                 "error": (a.get("last") or {}).get("error"), "state": "none" if not a.get("hours") else "warn" if (a.get("last") or {}).get("error") else "ok"})
+    fb = fb_state()
+    if fb["on"] or fb["stopped"]:
+        reads = sorted(fb["read"].values())
+        out.append({"key": "facebook", "at": reads[-1] if reads else None, "detail": {"groups": len(fb["read"]), "on": fb["on"], "ext": fb["ext"]},
+                    "error": (fb["stopped"] or {}).get("why"), "state": "bad" if fb["stopped"] else "warn" if not fb["ext"] else "ok"})
     files = sorted(PLACES.glob("*.json"), key=lambda f: f.stat().st_mtime) if PLACES.exists() else []
     pt = TRIED.get("places", {})
     out.append({"key": "places", "at": datetime.fromtimestamp(files[-1].stat().st_mtime).isoformat(timespec="seconds") if files else None,
@@ -1159,7 +1243,7 @@ def yad2_whole(url, first, say):
                 complete=(state["whole"] or bool(total and len(ads) >= total)) and not errors)
 
 
-def pull_feed(board, url, city, say):
+def pull_feed(board, url, city, say, prefs=None):
     if board == "komo":
         return komo_feed(url, say)
     if board == "homeless":
@@ -1186,7 +1270,12 @@ def pull_feed(board, url, city, say):
     if board != "madlan":
         bridge("navigate", url=url)
         feats = [f for f in YAD2_FEATURES if not ("/forsale" in url and f == "pets")]  # no such filter for a purchase
-        job = {"mode": "feed", "features": feats, "maxPages": YAD2_PAGES, "whole": True}
+        # The features the search insists on are read whole from the map (it stops at 200 per answer), in price bands.
+        insist = {f for f, lvl in ((prefs or {}).get("features") or {}).items() if lvl in ("must", "any")}
+        if (prefs or {}).get("access", {}).get("need"):
+            insist.add("elevator")
+        job = {"mode": "feed", "features": feats, "maxPages": YAD2_PAGES, "whole": True,
+               "wholeFeatures": [f for f in feats if boards.YAD2_MAP_FEATURES[f] in insist]}
         res = run_job(board, job)
         if res.get("blocked"):
             # A browser the board has not seen before first gets a "checking your browser" page that passes by
@@ -1250,7 +1339,9 @@ def normalize_item(board, raw, res, deal="rent"):
 
 def _normalize_item(board, raw, res, deal):
     if board == "yad2":
-        return boards.yad2_item(raw, {f: set(t) for f, t in res["features"].items()} if res.get("mapOk") else None)
+        # An extension before 1.2.2 does not say which feature maps were cut: a map of 200 answers was.
+        cut = set(res["featuresCut"]) if "featuresCut" in res else {f for f, t in res["features"].items() if len(t) >= 200}
+        return boards.yad2_item(raw, {f: set(t) for f, t in res["features"].items()} if res.get("mapOk") else None, cut)
     if board == "komo":
         return boards.komo_item(raw, res["private_search"], set(res["elevator"]), res["elevator_complete"])
     if board == "homeless":
@@ -1281,7 +1372,7 @@ def sync_board(p, board, city, now, say, budget=None):
     town = city["name"] if prefs.get("cities") else None
     url = getattr(boards, board + "_url")(city, prefs, MARGIN[deal])
     say(f"{he}: פותח את החיפוש" + (f" ב{town}" if town else ""))
-    res = pull_feed(board, url, city, say)
+    res = pull_feed(board, url, city, say, prefs)
     errors = list(res.get("errors") or [])
     seen, new, changed = set(), 0, 0
     with LOCK:
@@ -1313,8 +1404,12 @@ def sync_board(p, board, city, now, say, budget=None):
     live = [r for r in p["ads"].values() if not r.get("gone_since")]
     dup = find_duplicates(live)
     twins = set(dup) | set(dup.values())  # another board already has their full ad
-    want = [r["native_id"] for r in live if r["board"] == board and wants_detail(r, prefs, now)
-            and not (board != "yad2" and r["id"] in twins and r.get("features_known"))]
+    chosen = [r for r in live if r["board"] == board and wants_detail(r, prefs, now)
+              and not (board != "yad2" and r["id"] in twins and r.get("features_known"))]
+    # First the ones never read whose fit hangs on what only the full ad says (a must such as ממ"ד), newest first.
+    chosen.sort(key=lambda r: (bool(r.get("detail_at")), fit_of(r, prefs, boards.read_text(r))[0] != "maybe",
+                               -(parse_time(r.get("listed_at") or r.get("first_seen")) or datetime(2000, 1, 1)).timestamp()))
+    want = [r["native_id"] for r in chosen]
     if board == "madlan":
         want = [n for n in want if f"madlan:{n}" not in twins]
     if prefs.get("lists_only"):
@@ -1368,6 +1463,11 @@ def read_one(pid, ad_id):
 GEO_FILE = ROOT / "data" / "geocode.json"
 
 
+def _int_or_none(v):
+    m = re.match(r"\d+", str(v or ""))
+    return int(m.group()) if m else None
+
+
 def locate(pid, city, say=lambda t: None, only=None, town=None):
     """Give coordinates to ads that came with an address only. OpenStreetMap's Nominatim, one question a second (its
     rule), answers kept in data/geocode.json. No street match: the neighborhood's centre, marked as approximate."""
@@ -1378,15 +1478,37 @@ def locate(pid, city, say=lambda t: None, only=None, town=None):
     except (OSError, ValueError):
         cache = {}
     hoods = {h["name"]: h for h in city["hoods"]}
+    own_hood = lambda name: hoods.get(name) or next((v for k, v in hoods.items() if name and (name in k or k in name or street_key(name) == street_key(k))), None)  # noqa: E731
+
+    def far_off(r):  # a street point that OpenStreetMap gave for a namesake far from the flat's own neighbourhood
+        h = r.get("loc_approx") == "street" and own_hood(r.get("hood"))
+        return bool(h and km_between(r, h) and km_between(r, h) > 3)
+
     with LOCK:
         whole = load_profile(pid)
+        mine = lambda r: town is None or city_of_ad(r, whole["prefs"]) == town  # noqa: E731  several cities: each ad by its own city
+        # No point yet, or only the neighbourhood's centre while a street is known: such an ad is tried again (a sync
+        # asks OpenStreetMap about 40 addresses at most; before 01.12.2026 the rest stayed at the centre for good).
         todo = [(r["id"], r.get("street"), r.get("house_no"), r.get("hood")) for r in whole["ads"].values()
-                if not r.get("lat") and not r.get("gone_since") and (only is None or r["id"] in only)
-                and (town is None or city_of_ad(r, whole["prefs"]) == town)]  # several cities: each ad by its own city
+                if (not r.get("lat") or (r.get("loc_approx") == "hood" and r.get("street")) or far_off(r)) and not r.get("gone_since")
+                and (only is None or r["id"] in only) and mine(r)]
+        # Flats of the same search that the boards themselves put on the map (yad2, Madlan): a street they share is a place.
+        pinned = {}
+        for r in whole["ads"].values():
+            if r.get("lat") and not r.get("loc_approx") and street_key(r.get("street")) and mine(r):
+                pinned.setdefault(street_key(r["street"]), []).append(r)
     found, asked = {}, 0
     for ad_id, street, house, hood in todo:
         hit = None
-        if street:
+        near = pinned.get(street_key(street)) if street else None
+        if near:
+            num = lambda r: _int_or_none(r.get("house_no"))  # noqa: E731
+            if _int_or_none(house) is not None and any(num(r) is not None for r in near):
+                best = min((r for r in near if num(r) is not None), key=lambda r: abs(num(r) - _int_or_none(house)))
+            else:
+                best = sorted(near, key=lambda r: (r["lat"], r["lon"]))[len(near) // 2]
+            hit = {"lat": best["lat"], "lon": best["lon"], "loc_approx": "street_board"}
+        if street and not hit:
             q = f"{street} {house or ''}".strip() + f", {boards.plain_name(city)}, ישראל"
             if q not in cache and asked < 40:
                 if asked:
@@ -1400,10 +1522,14 @@ def locate(pid, city, say=lambda t: None, only=None, town=None):
                 except (OSError, ValueError, KeyError, IndexError):
                     pass
             if cache.get(q) and km_between({"lat": cache[q][0], "lon": cache[q][1]}, city) is not None \
-                    and km_between({"lat": cache[q][0], "lon": cache[q][1]}, city) < 12:
+                    and km_between({"lat": cache[q][0], "lon": cache[q][1]}, city) < 12 \
+                    and not (own_hood(hood) and km_between({"lat": cache[q][0], "lon": cache[q][1]}, own_hood(hood)) > 3):
+                # (an answer far from the flat's own neighbourhood is a namesake street, not this one)
                 hit = {"lat": cache[q][0], "lon": cache[q][1], "loc_approx": "street"}
+        if not hit and whole["ads"][ad_id].get("loc_approx") == "hood":
+            continue  # tried again and still nothing better: it stays at the centre
         if not hit:
-            h = hoods.get(hood) or next((v for k, v in hoods.items() if hood and (hood in k or k in hood)), None)
+            h = own_hood(hood)
             if h:
                 hit = {"lat": h["lat"], "lon": h["lon"], "loc_approx": "hood"}
         if hit:
@@ -1422,7 +1548,8 @@ def locate(pid, city, say=lambda t: None, only=None, town=None):
 def sync(pid, say=print, only=None, done=None):
     """Pull the profile's search. The boards are read side by side, each in its own tab and at its own pace: they
     are different sites, so one board never gets more than one request at a time.
-    only: one board's name, to pull just that board (the others keep what they have)."""
+    only: one board's name, or a list of them ("facebook" too), to pull just those (the others keep what they have)."""
+    pick = {only} if isinstance(only, str) else set(only or ())
     with LOCK:
         p = load_profile(pid)
     if p.get("store"):  # a search over a city store: it is the city that is read
@@ -1490,19 +1617,36 @@ def sync(pid, say=print, only=None, done=None):
             done_with(board)
         return out
 
-    todo = [b for b in boards.BOARDS if not only or b == only]
+    todo = [b for b in boards.BOARDS if not pick or b in pick]
     got = {}
     def run(b):
         got[b] = many(b) if len(towns) > 1 else [one(b)]
         if done:
             done(b)
 
+    def facebook():   # a site of its own, so it is read beside the boards
+        try:
+            line = pull_facebook(pid, now, say)
+        except BridgeError as e:
+            say(f"פייסבוק: לא הצליח ({e})")
+            line = {"board": "facebook", "error": str(e)}
+            done_with("facebook")
+        except Exception as e:  # noqa: BLE001
+            say(f"פייסבוק: תקלה אצלנו ({type(e).__name__}: {e})")
+            line = {"board": "facebook", "error": f"{type(e).__name__}: {e}"}
+        if line:
+            got["facebook"] = [line]
+        if done:
+            done("facebook")
+
     threads = [threading.Thread(target=run, args=(b,), daemon=True) for b in todo]
+    if (not pick or "facebook" in pick) and fb_state()["on"] and p["prefs"].get("fb_groups"):
+        threads.append(threading.Thread(target=facebook, daemon=True))
     for t in threads:
         t.start()
     for t in threads:
         t.join()
-    results = [r for b in todo for r in (got.get(b) or [{"board": b, "error": "לא הסתיים"}])]
+    results = [r for b in todo for r in (got.get(b) or [{"board": b, "error": "לא הסתיים"}])] + (got.get("facebook") or [])
     if hasattr(LOCAL, "after_sync"):
         LOCAL.after_sync()
     with LOCK:
@@ -1510,16 +1654,25 @@ def sync(pid, say=print, only=None, done=None):
         p["meta"]["last_sync"] = now
         p["meta"]["syncs"] = (p["meta"].get("syncs") or [])[-49:] + [{"at": now, "boards": results}]
         save_profile(p)
-    if all("error" in r for r in results):
+    if results and all("error" in r for r in results):
         raise BridgeError(results[0]["error"])
     return results
 
 
 def start_sync(pid, only=None):
+    pick = {only} if isinstance(only, str) else set(only or ())
+    try:
+        prefs = load_profile(pid)["prefs"]
+    except (KeyError, OSError, ValueError):
+        prefs = {}
+    # what this sync will read, so the screen shows a card for each and only for those
+    sources = [b for b in boards.BOARDS if not pick or b in pick]
+    if (not pick or "facebook" in pick) and fb_state()["on"] and prefs.get("fb_groups"):
+        sources.append("facebook")
     with LOCK:
         if SYNC["running"]:
             return False
-        SYNC.update(running=True, profile=pid, steps=[], done=[], error=None, finished=None)
+        SYNC.update(running=True, profile=pid, steps=[], done=[], error=None, finished=None, sources=sources)
 
     def work():
         try:
@@ -1769,6 +1922,162 @@ def remove_pasted(pid, ad_id):
             raise KeyError("no such ad")
         del p["ads"][ad_id]
         save_profile(p)
+
+
+# ---------------- Facebook groups: off until the person switches it on and takes the risk on themselves ----------------
+# Facebook's terms forbid automatic reading; the risk is to the account that reads (a warning, a limit, a block).
+# So: off by default; on only after the person read the risks and pressed "agree" (`set_facebook`), and the
+# extension asked Chrome for facebook.com on its own page. A search names its groups (`prefs["fb_groups"]`). Each
+# group is read at most once in `rest` hours, a few slow scroll steps, one group after the other with a pause.
+# A post becomes an ad the way pasted text does (`boards.facebook_item`): offers of the search's deal only, no
+# phone numbers, no names. Posts are never marked gone (a feed only shows the newest). A warning from Facebook
+# switches the reading off by itself.
+FB_GROUPS = 5                  # at most, in one search
+FB_REST = (2, 4, 6, 12, 24)    # hours between two reads of one group: the person's choice, 4 by default
+FB_STEPS = (4, 8, 12)          # scroll steps in one group (about 4 s each): about 15, 30, 45 posts
+FB_GAP = 20                    # seconds between two groups
+FB_DAYS = 30                   # an older post is left out
+FB_RISK = 2                    # the version of the risk text: raised when it changes, the person agrees again
+_ELSEWHERE = {}
+
+
+def fb_group(url):
+    """A group's address in one form, or None."""
+    m = re.match(r"(?:https?://)?(?:www\.|m\.|web\.)?facebook\.com/groups/([A-Za-z0-9._-]{2,80})", str(url or "").strip())
+    return f"https://www.facebook.com/groups/{m.group(1)}/" if m else None
+
+
+def save_state(st):
+    STATE_FILE.parent.mkdir(exist_ok=True)
+    STATE_FILE.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def fb_state():
+    fb = load_state().get("facebook") or {}
+    agreed = fb.get("risk") == FB_RISK
+    return {"on": bool(fb.get("on")) and agreed, "agreed": fb.get("agreed") if agreed else None,
+            "rest": fb.get("rest") if fb.get("rest") in FB_REST else 4, "steps": fb.get("steps") if fb.get("steps") in FB_STEPS else 8,
+            "ext": True if hasattr(LOCAL, "browser") else fb_ext_ready(),
+            "browser": browser_ready(), "stopped": fb.get("stopped"), "read": fb.get("read") or {}, "names": fb.get("names") or {},
+            "choices": {"rest": FB_REST, "steps": FB_STEPS, "groups": FB_GROUPS}, "risk": FB_RISK}
+
+
+def set_facebook(body):
+    """The person's settings. Switching on needs "agree": the risk text they were shown (its version)."""
+    with LOCK:
+        st = load_state()
+        fb = st.get("facebook") or {}
+        if "rest" in body and body["rest"] in FB_REST:
+            fb["rest"] = body["rest"]
+        if "steps" in body and body["steps"] in FB_STEPS:
+            fb["steps"] = body["steps"]
+        if body.get("on") is True:
+            if body.get("agree") != FB_RISK:
+                raise ValueError("agree")
+            fb.update(on=True, risk=FB_RISK, agreed=now_iso(), stopped=None)
+        elif body.get("on") is False:
+            fb["on"] = False
+        st["facebook"] = fb
+        save_state(st)
+    return fb_state()
+
+
+def fb_names_elsewhere(text, ours):
+    """Places other than the search's own that a post names."""
+    if "re" not in _ELSEWHERE:
+        # the bigger places only (those with neighbourhoods): many small ones are also plain words ("רחוב", "עלי");
+        # שדרות and אזור are also "boulevard" and "area"
+        names = sorted({x for n, c in CITIES.items() if c.get("hoods") and n not in ("שדרות", "אזור") for x in (n, boards.plain_name(c))}, key=len, reverse=True)
+        _ELSEWHERE["re"] = re.compile(r"(?<![֐-׿])[בלמ]?(" + "|".join(map(re.escape, names)) + r")(?![֐-׿])")
+    return {m.group(1) for m in _ELSEWHERE["re"].finditer(text)} - set(ours)
+
+
+def pull_facebook(pid, now, say):
+    """Read the search's groups. Returns the sync's line for Facebook, or None when there is nothing to read."""
+    fb = fb_state()
+    with LOCK:
+        p = load_profile(pid)
+    groups = p["prefs"].get("fb_groups") or []
+    if not fb["on"] or not groups:
+        return None
+    if not fb["ext"]:
+        say("פייסבוק: התוסף של פייסבוק לא מחובר. הוא תוסף נפרד: מתקינים אותו לפי ההוראות בחלון \"פייסבוק\"")
+        return {"board": "facebook", "skipped": "ext"}
+    towns = cities_of(p["prefs"])
+    ours = [c["name"] for c in towns] + [boards.plain_name(c) for c in towns]
+    deal = boards.deal_of(p["prefs"])
+    out = {"board": "facebook", "groups": [], "found": 0, "kept": 0}
+    new_ids, read_any = {}, False
+    oldest = datetime.now() - timedelta(days=FB_DAYS)
+    try:
+        for i, g in enumerate(groups):
+            last = parse_time(fb["read"].get(g))
+            if last and datetime.now() - last < timedelta(hours=fb["rest"]):
+                say(f"פייסבוק: קבוצה {i + 1} נקראה לפני {(datetime.now() - last).total_seconds() / 3600:.1f} שעות, נקראת פעם ב-{fb['rest']} שעות")
+                out["groups"].append({"group": g, "skipped": "resting"})
+                continue
+            if read_any:
+                time.sleep(FB_GAP)
+            read_any = True
+            say(f"פייסבוק: קורא קבוצה {i + 1} מתוך {len(groups)}")
+            bridge("navigate", url=g + "?sorting_setting=CHRONOLOGICAL", timeout=60)
+            time.sleep(3)
+            res = run_job("facebook", {"mode": "feed", "steps": fb["steps"], "pause": 3500})
+            why = "; ".join(res.get("errors") or [])
+            if res.get("blocked"):
+                out["groups"].append({"group": g, "error": why})
+                if "אזהרה" in why or "כניסה" in why or "בדיקה" in why:
+                    # Facebook warned, or asks to sign in or to check: stop, switch off, and tell the person
+                    with LOCK:
+                        st = load_state()
+                        st.setdefault("facebook", {}).update(on=False, stopped={"at": now, "why": why})
+                        save_state(st)
+                    try:
+                        bridge("notify", title="לוח אחד", text="פייסבוק: " + why + ". הקריאה כובתה.", url="http://127.0.0.1:7461/")
+                    except BridgeError:
+                        pass
+                    out["error"] = why
+                    break
+                continue
+            posts = res.get("ads") or []
+            kept = 0
+            with LOCK:
+                p = load_profile(pid)
+                for post in posts:
+                    when = parse_time(post.get("time"))
+                    if when and when < oldest:
+                        continue
+                    text = str(post.get("text") or "")
+                    city = next((c for c in towns if boards.plain_name(c) in text or c["name"] in text), towns[0])
+                    if city["name"] not in text and boards.plain_name(city) not in text and fb_names_elsewhere(text, ours):
+                        continue  # a post about another town
+                    norm = boards.facebook_item(post, city["name"], [h["name"] for h in city["hoods"]], deal, group=g)
+                    if not norm:
+                        continue
+                    if len(towns) > 1:
+                        norm["in_city"] = city["name"]
+                    listed = norm.pop("listed_at", None)
+                    merge_ad(p, norm, now, from_detail=True)
+                    rec = p["ads"][norm["id"]]
+                    rec.update(last_seen=now, listed_at=rec.get("listed_at") or listed or now)
+                    new_ids.setdefault(city["name"], set()).add(norm["id"])
+                    kept += 1
+                save_profile(p)
+                st = load_state()
+                st.setdefault("facebook", {}).setdefault("read", {})[g] = now
+                if str(res.get("name") or "").strip():   # the group's name as its page shows it, for the settings window
+                    st["facebook"].setdefault("names", {})[g] = str(res["name"]).strip()[:120]
+                save_state(st)
+            out["found"] += len(posts)
+            out["kept"] += kept
+            out["groups"].append({"group": g, "found": len(posts), "kept": kept, "note": why or None})
+            say(f"פייסבוק: קבוצה {i + 1}: {len(posts)} פוסטים, {kept} דירות")
+    finally:
+        done_with("facebook")
+    for name, ids in new_ids.items():
+        with GEO_LOCK:
+            locate(pid, CITIES[name], only=ids)
+    return out
 
 
 def set_fields(pid, ad_id, person=people.OWNER, status=None, note=None, summary=None):
@@ -2128,6 +2437,7 @@ class Handler(BaseHTTPRequestHandler):
                               "ext_reload": ext_stale() if self.is_local else None,
                               "version": VERSION, "boot": BOOT,
                               "auto": auto_state() if self.is_local and me == people.OWNER else None,
+                              "facebook": fb_state() if self.is_local and me == people.OWNER else None,
                               # a newer published version, with what is new in it: for the person at this computer
                               "update": UPDATE["found"] if self.is_local and me == people.OWNER else None})
         ip = self.client_address[0]
@@ -2185,6 +2495,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.send({"error": "login"}, 401)
         if method == "POST" and parts == ["update"]:
             return self.update_now(body)
+        if method == "POST" and parts == ["facebook"]:   # Facebook groups: settings, on only with "agree"
+            if not (self.is_local and me == people.OWNER):
+                return self.send({"error": "not found"}, 404)
+            try:
+                return self.send(set_facebook(body))
+            except ValueError:
+                return self.send({"error": "צריך לקרוא את האזהרה ולאשר אותה"}, 400)
         if method == "POST" and parts == ["auto"]:   # the searches check themselves every so many hours (0 = off)
             self.owner_only()
             return self.send(set_auto(body.get("hours"), body.get("lang")))
@@ -2276,12 +2593,29 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send({"count": sum(len(fetch_places(c)) for c in towns if len(towns) == 1 or load_places(c) is None)})
                 except OSError as e:
                     return self.send({"error": f"OpenStreetMap לא ענה: {e}"}, 502)
+            if method == "POST" and parts[2:] == ["facebook"]:   # the search's Facebook groups
+                self.owner_only()
+                groups = list(dict.fromkeys(g for g in map(fb_group, body.get("groups") or []) if g))
+                if len(groups) > FB_GROUPS:
+                    return self.send({"error": f"עד {FB_GROUPS} קבוצות בחיפוש"}, 400)
+                if any(not fb_group(g) for g in body.get("groups") or []):
+                    return self.send({"error": "זה לא קישור של קבוצת פייסבוק (facebook.com/groups/...)"}, 400)
+                with LOCK:
+                    p = load_profile(pid)
+                    if groups:
+                        p["prefs"]["fb_groups"] = groups
+                    else:
+                        p["prefs"].pop("fb_groups", None)
+                    save_profile(p)
+                return self.send({"groups": groups})
             if method == "POST" and parts[2:] == ["prefs"]:
                 with LOCK:
                     p = load_profile(pid)
                     old = p["prefs"]
                     # A search stays what it was opened as: rent and sale ads never share one board.
                     p["prefs"] = clean_prefs(dict(body.get("prefs") or {}, deal=old.get("deal")))
+                    if "fb_groups" not in (body.get("prefs") or {}) and old.get("fb_groups"):
+                        p["prefs"]["fb_groups"] = old["fb_groups"]  # the questionnaire does not show them: they stay
                     if body.get("name"):
                         p["name"] = str(body["name"]).strip()[:40]
                     if p["prefs"].get("cities"):
@@ -2300,7 +2634,9 @@ class Handler(BaseHTTPRequestHandler):
                 if p.get("store"):  # a search over a city store does not pull: its city takes a place in the line
                     pos = enqueue(p["store"])
                     return self.send({"ok": True, "queued": pos, "fresh": pos == 0, "queue": queue_state(p["store"])})
-                only = body.get("board") if body.get("board") in boards.BOARDS else None
+                # the person may pick the sources: "boards": ["yad2", "facebook", ...] (or one "board"); none = all
+                asked = body.get("boards") if isinstance(body.get("boards"), list) else [body.get("board")] if body.get("board") else []
+                only = [b for b in asked if b in boards.BOARDS or b == "facebook"] or None
                 return self.send({"ok": True} if start_sync(pid, only) else {"error": "סנכרון אחר כבר רץ"}, 200 if not SYNC["running"] or SYNC["profile"] == pid else 409)
             if method == "POST" and parts[2:] == ["paste"]:
                 self.owner_only()

@@ -71,7 +71,11 @@
   body { background: var(--paper); color: var(--ink); font: 14.5px/1.45 Rubik, "Segoe UI", system-ui, sans-serif; display: flex; flex-direction: column; }
   /* The page is a column: the screen, then the footer. The board screen fills the window exactly and scrolls inside. */
   #root { flex: 1 0 auto; display: flex; flex-direction: column; } body:has(.app) #root { flex: 1 1 0; min-height: 0; }
-  .foot { order: 99; flex: none; display: flex; gap: 14px; justify-content: center; align-items: center; padding: 5px 18px 9px; font-size: 12.5px; color: var(--soft); }
+  .foot { order: 99; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 16px; align-items: center; padding: 6px 18px 9px; font-size: 12.5px; color: var(--soft); border-top: 1px solid var(--line); }
+  .foot .fpart { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; min-width: 0; }
+  .foot .fstart { justify-content: flex-start; } .foot .fmid { justify-content: center; } .foot .fend { justify-content: flex-end; }
+  .foot .ver { font-variant-numeric: tabular-nums; opacity: .75; }
+  @media (max-width: 860px) { .foot { grid-template-columns: 1fr; justify-items: center; } .foot .fpart { justify-content: center; } }
   .foot a { color: inherit; font-weight: 600; text-decoration: none; } .foot a:hover { color: var(--ink); }
   .foot a.treat { color: var(--ink); background: #ffe08a; border: 1.5px solid var(--edge); border-radius: 999px; padding: 1px 12px; box-shadow: 2px 2px 0 var(--shade); }
   .foot a.treat:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--shade); }
@@ -95,10 +99,25 @@
   .chip.b-komo { background: #efe4fb; color: #6b3fb5; font-weight: 600; }
   .chip.b-homeless { background: #e2f1e5; color: #2c7a43; font-weight: 600; }
   .chip.b-paste { background: #fdf0c4; color: #7a5a00; font-weight: 600; }
+  .chip.b-facebook { background: #e3edfd; color: #1d4fb8; font-weight: 600; } .spill.b-facebook b, .src.b-facebook b { color: #1d4fb8; }
+  :root[data-theme=dark] .chip.b-facebook { background: #17284a; color: #8fb4ff; } :root[data-theme=dark] .spill.b-facebook b, :root[data-theme=dark] .src.b-facebook b { color: #8fb4ff; }
   .spill.b-paste b, .src.b-paste b { color: #7a5a00; }
+  .dcardbox.wide { width: min(720px, 100%); }
+  .fbset { display: grid; gap: 14px; font-size: 14px; line-height: 1.55; }
+  .fbset ul { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+  .fbsec { display: grid; gap: 6px; } .fbsec > b { font-size: 15px; }
+  .fbstate { font-weight: 600; } .fbstate.on { color: var(--mint); }
+  .fbalert { border: 1.5px solid var(--coral); border-radius: 12px; padding: 10px 12px; background: var(--tint); display: grid; gap: 6px; justify-items: start; }
+  .fbgroups { list-style: none; padding: 0 !important; } .fbgroups li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fbgroups a { color: inherit; font-weight: 600; } .fbgroups .fbid { font-size: 12px; }
+  .fbadd { display: flex; gap: 8px; } .fbadd input { flex: 1; min-width: 0; }
+  .fbrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .fbagree { display: grid; gap: 10px; justify-items: start; border-top: 1.5px solid var(--edge); padding-top: 14px; }
+  .fbagree.caution { border: 2px solid var(--coral); border-radius: 14px; padding: 14px; background: var(--tint); }
+  .fbagree label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; } .fbagree input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+  .fbagree button:disabled { opacity: .45; cursor: not-allowed; }
   .pastebox { display: grid; gap: 10px; } .pastebox textarea { width: 100%; min-height: 170px; resize: vertical; line-height: 1.5; }
   .pastebox input { width: 100%; direction: ltr; text-align: right; } html[dir=ltr] .pastebox input { text-align: left; }
-  .foot { flex-wrap: wrap; row-gap: 5px; }
   .foot a.about { font-weight: 500; text-decoration: underline; cursor: pointer; }
   .foot a.upd { color: var(--ink); background: #c9f2d0; border: 1.5px solid var(--edge); border-radius: 999px; padding: 1px 12px; box-shadow: 2px 2px 0 var(--shade); cursor: pointer; }
   .about { display: grid; gap: 9px; font-size: 14.5px; line-height: 1.6; } .about p { margin: 0; } .about h4 { margin: 4px 0 0; font-size: 15px; }
@@ -188,6 +207,7 @@
   .tile.on { background: var(--sel); border-color: var(--edge-hi); color: var(--on-sel); } .tile.on small { color: color-mix(in srgb, var(--on-sel) 78%, transparent); }
   .tile.nice { background: var(--mint-soft); border-color: var(--mint); } .tile.nice small { color: var(--mint); font-weight: 700; }
   .tile.must { background: var(--coral); border-color: var(--edge-hi); color: #fff; } .tile.must small { color: #fff; font-weight: 700; }
+  .tile.any { background: color-mix(in srgb, var(--coral) 16%, var(--card)); border-color: var(--coral); border-style: dashed; } .tile.any small { color: var(--coral); font-weight: 700; }
   .places { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
   .places .pl { display: inline-flex; align-items: center; gap: 6px; background: var(--sel); color: var(--on-sel); border-radius: 999px; padding-block: 4px; padding-inline: 12px 6px; font-weight: 600; font-size: 14px; }
   .places .pl button { border: 0; background: rgba(255, 255, 255, .22); color: #fff; border-radius: 50%; width: 20px; height: 20px; line-height: 1; padding: 0; font-size: 11px; }
@@ -204,7 +224,13 @@
   .sb.work { border-color: var(--edge-hi); } .sb.idle, .sb.skip { opacity: .6; } .sb.bad { border-color: var(--red); }
   .sbh { display: flex; align-items: center; gap: 8px; } .sbh .chip { font-size: 13.5px; padding: 2px 11px; } .sbs { margin-inline-start: auto; font-size: 12.5px; color: var(--soft); display: flex; gap: 6px; align-items: center; }
   .sb.done .sbs { color: var(--mint); font-weight: 600; } .sb.bad .sbs { color: var(--red); font-weight: 600; } .sbs .spin { width: 13px; height: 13px; border-width: 2px; }
-  .sbm { font-size: 13.5px; min-height: 20px; } .sbc { font-size: 12.5px; color: var(--soft); min-height: 17px; }
+  .sbm { font-size: 13.5px; line-height: 20px; height: 40px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sbc { font-size: 12.5px; color: var(--soft); line-height: 17px; height: 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .sb { animation: rise .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+  .sbs { white-space: nowrap; } .sbs .spin { flex: none; vertical-align: 0; }
+  .sboards .sb:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .syncgrp { display: inline-flex; } .syncgrp .btn:first-child:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
+  .syncgrp .btn.more { border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1.5px; padding-inline: 9px; }
   .sbar { height: 6px; border-radius: 6px; background: var(--tint); overflow: hidden; } .sbar i { display: block; height: 100%; width: 0; background: var(--coral); border-radius: 6px; transition: width .6s; }
   .sb.done .sbar i { background: var(--mint); }
   @media (max-width: 700px) { .sboards { grid-template-columns: 1fr; } }
@@ -304,7 +330,7 @@
   .stage .big { flex: 1; min-width: 0; display: grid; place-items: center; } .stage .big img { max-width: 100%; max-height: 400px; object-fit: contain; display: block; }
   .stage iframe, .stage .minimap { flex: 1; border: 0; width: 100%; height: 100%; direction: ltr; }
   .stage .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--card); font-size: 20px; line-height: 1; z-index: 2; }
-  .stage .nav.next { left: 12px; } .stage .nav.prev { right: 12px; }
+  .stage .nav.next { inset-inline-end: 12px; } .stage .nav.prev { inset-inline-start: 12px; }
   .stage .thumbs { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; max-width: 92%; overflow-x: auto; background: rgba(31, 28, 23, .6); padding: 5px; border-radius: 11px; }
   .stage .thumbs img { width: 46px; height: 46px; object-fit: cover; border-radius: 7px; opacity: .6; cursor: pointer; flex: none; } .stage .thumbs img.on { opacity: 1; outline: 2px solid #fff; }
   .stage .note { position: absolute; bottom: 8px; inset-inline-start: 10px; z-index: 600; background: var(--card); border: 1.5px solid var(--edge); border-radius: 999px; padding: 1px 11px; font-size: 12px; }
@@ -336,9 +362,10 @@
   .gbig { position: relative; background: #1f1c17; border: 1.5px solid var(--edge); border-radius: 16px; overflow: hidden; display: grid; place-items: center; min-height: 0; }
   .gbig a { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; } .gbig img { max-width: 100%; max-height: 100%; object-fit: contain; }
   .gbig .nav { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--edge); background: var(--card); font-size: 20px; line-height: 1; }
-  .gbig .nav.next { left: 10px; } .gbig .nav.prev { right: 10px; }
+  .gbig .nav.next { inset-inline-end: 10px; } .gbig .nav.prev { inset-inline-start: 10px; }
   .gcount { position: absolute; bottom: 8px; inset-inline-end: 10px; background: rgba(31, 28, 23, .7); color: #fff; font-size: 12px; padding: 1px 9px; border-radius: 999px; }
   .thumbs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+  .readfull { margin-top: 10px; }
   .thumbs img { width: 62px; height: 48px; object-fit: cover; border-radius: 8px; opacity: .55; cursor: pointer; flex: none; border: 1.5px solid transparent; } .thumbs img.on { opacity: 1; border-color: var(--edge-hi); }
   .side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; }
   .pane { position: relative; border: 1.5px solid var(--edge); border-radius: 16px; overflow: hidden; min-height: 0; background: var(--tint); display: grid; }
@@ -482,7 +509,7 @@
 <body>
 <a class="skip" id="skip" href="#">דילוג לתוכן</a>
 <main id="root" tabindex="-1"></main>
-<div class="foot" role="contentinfo"><span><span id="appname">לוח אחד</span> · by <a href="https://dogware.ai/" target="_blank" rel="noopener">Dogware.ai</a></span><a class="treat" id="treatlink" href="https://treat.dogware.ai/" target="_blank" rel="noopener">🍪 סייעתי לך? מוזמנים לזרוק חטיף :)</a><a class="upd" id="updlink" href="#" style="display:none"></a><a class="about" id="aboutlink" href="#"></a><a class="stat" id="statuslink" href="#" style="display:none"></a><a class="theme" id="themelink" href="#"></a><span class="langs" id="langs"></span></div>
+<div class="foot" role="contentinfo"><span class="fpart fstart"><span><span id="appname">לוח אחד</span> · By <a href="https://avniyay.in/" target="_blank" rel="noopener">AvniYay.in</a></span><span class="ver" id="verlink" dir="ltr"></span></span><span class="fpart fmid"><a class="treat" id="treatlink" href="https://coffee.avniyay.in/" target="_blank" rel="noopener">☕ קנו לי קפה</a><a class="upd" id="updlink" href="#" style="display:none"></a></span><span class="fpart fend"><a class="about" id="aboutlink" href="#"></a><a class="stat" id="statuslink" href="#" style="display:none"></a><a class="theme" id="themelink" href="#"></a><span class="langs" id="langs"></span></span></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/lang.js"></script>
 <script>
@@ -816,6 +843,8 @@ function updateDialog() {
 }
 // The footer's two links; and the offer itself, once a day for a version the person put off.
 function footState() {
+  const ver = document.getElementById("verlink");
+  if (ver) ver.textContent = ME && ME.version ? "v" + ME.version : "";
   const about = document.getElementById("aboutlink");
   about.textContent = tx("לשימוש פרטי, לא מסחרי · על לוח אחד");
   about.onclick = (e) => { e.preventDefault(); aboutDialog(); };
@@ -882,7 +911,10 @@ async function home() {
           p.last_sync && h("span", { class: "when" }, tx("נבדק ") + ago(p.last_sync))))),
       ME.owner && h("div", { class: "pcard add", role: "link", style: `--i: ${profiles.length}`, onclick: () => go("#/new") },
         h("span", { class: "plusbig" }, "+"), h("b", {}, tx("חיפוש חדש")), h("span", { class: "muted" }, tx("עיר, תקציב, חדרים, מה חשוב לכם: ארבעה צעדים קצרים")))),
-    ME.owner && ME.auto && profiles.length ? autoBar() : null));
+    ME.owner && ME.auto && profiles.length ? autoBar() : null,
+    ME.owner && ME.facebook && profiles.length ? h("div", { class: "autobar" }, h("b", {}, tx("קבוצות פייסבוק")),
+      h("span", {}, ME.facebook.stopped ? tx("⚠️ נעצרה וכובתה") : ME.facebook.on ? tx("פעיל") : tx("כבוי")),
+      h("button", { class: "btn ghost", onclick: fbDialog }, tx("הגדרות, סיכונים והפעלה"))) : null));
 }
 // The searches can check themselves while the app is open. Off until the person chooses how often.
 function autoBar() {
@@ -936,7 +968,7 @@ function wizard(existing) {
   const plain = (s) => String(s || "").toLowerCase().replace(/["'׳״\-]/g, " ").replace(/יי/g, "י").replace(/וו/g, "ו").replace(/\s+/g, " ").trim();
   let step = 0;
   const titles = [[tx("מי מחפש, ואיפה?"), tx("הלוח נבנה סביב האדם, לא סביב הלוח.")], [tx("כמה, וכמה גדול?"), tx("נמשוך גם קצת מעל התקציב, רק כדי להשוות מחירים.")],
-    [tx("מה חשוב?"), tx("לחיצה אחת: יתרון. שתיים: חובה. שלוש: לא חשוב.")], [tx("מה לא להראות?"), tx("מודעות כאלה יוסתרו, ואפשר תמיד להציץ בהן.")]];
+    [tx("מה חשוב?"), tx("לחיצה אחת: יתרון. שתיים: חובה. שלוש: חובה, אחד מאלה. ארבע: לא חשוב.")], [tx("מה לא להראות?"), tx("מודעות כאלה יוסתרו, ואפשר תמיד להציץ בהן.")]];
   // One kind of option everywhere: a tile with an icon, a name and a line under it (what it means, or its state).
   const tile = (icon, text, sub, cls, flip) => h("button", { type: "button", class: "tile " + (cls || ""), onclick: () => { flip(); draw(); } },
     h("span", { class: "ti" }, icon), h("b", {}, text), h("small", {}, sub || ""));
@@ -1003,9 +1035,9 @@ function wizard(existing) {
           tile("👤", tx("בלי תיווך"), tx("רק מודעות של בעלי דירות"), d.private_only ? "on" : "", () => d.private_only = !d.private_only),
           tile("🛗", tx("בלי מדרגות"), tx("מעלית, או קומה נמוכה"), d.access.need ? "on" : "", () => d.access.need = !d.access.need))),
         d.access.need ? h("div", { class: "q" }, h("label", {}, tx("בלי מעלית, עד איזו קומה?")), h("div", { class: "seg" }, [[0, tx("קרקע בלבד")], [1, tx("עד קומה 1")], [2, tx("עד קומה 2")]].map(([v, t]) => h("button", { class: d.access.max_floor === v ? "on" : "", onclick: () => { d.access.max_floor = v; draw(); } }, t)))) : null,
-        h("div", { class: "q" }, h("label", {}, tx("בדירה "), h("small", {}, tx("כל לחיצה מחליפה: יתרון, חובה, לא חשוב"))), h("div", { class: "tiles" }, Object.entries(META.features).filter(([k]) => k !== "elevator" && !(sale && (k === "furnished" || k === "pets"))).map(([k, t]) =>
-          tile(FICON[k] || "•", t, { nice: tx("יתרון"), must: tx("חובה") }[d.features[k]] || "", d.features[k] || "",
-            () => { const n = { undefined: "nice", nice: "must", must: undefined }[d.features[k]]; if (n) d.features[k] = n; else delete d.features[k]; })))),
+        h("div", { class: "q" }, h("label", {}, tx("בדירה "), h("small", {}, tx("כל לחיצה מחליפה: יתרון, חובה, חובה אחד מאלה (למשל ממ\"ד או מקלט), לא חשוב"))), h("div", { class: "tiles" }, Object.entries(META.features).filter(([k]) => k !== "elevator" && !(sale && (k === "furnished" || k === "pets"))).map(([k, t]) =>
+          tile(FICON[k] || "•", t, { nice: tx("יתרון"), must: tx("חובה"), any: tx("חובה: אחד מאלה") }[d.features[k]] || "", d.features[k] || "",
+            () => { const n = { undefined: "nice", nice: "must", must: "any", any: undefined }[d.features[k]]; if (n) d.features[k] = n; else delete d.features[k]; })))),
       ],
       () => [h("div", { class: "tiles big", style: "margin-top:16px" },
         [["roommates", "👥", tx("מודעות שותפים"), tx("חדר בדירה, או מי שמחפש שותף")], ["religious", "🕯️", tx("מיועד לשומרי שבת / דתיים"), tx("כשבעל הדירה כותב את זה במודעה")], ["basement", "🕳️", tx("מרתפים"), tx("גם כשהלוח רושם אותם כקומת קרקע")]]
@@ -1046,10 +1078,15 @@ function wizard(existing) {
 }
 
 // ---------- pulling ----------
-function syncing(pid, name) {
-  const cards = Object.entries(META.boards).filter(([board]) => META.sync_boards.includes(board)).map(([board, he]) => {
-    const c = { board, he, was: "", state: h("span", { class: "sbs" }), msg: h("div", { class: "sbm", dir: "auto" }, tx("מחכה לתורו")), count: h("div", { class: "sbc", dir: "auto" }), bar: h("i") };
-    c.el = h("div", { class: "sb idle" }, h("div", { class: "sbh" }, h("span", { class: "chip b-" + board }, he), c.state), c.msg, h("div", { class: "sbar" }, c.bar), c.count);
+let cards_n = 0;
+async function syncing(pid, name) {
+  cards_n = 0;
+  let first = null;
+  try { first = await api("sync?for=" + pid); } catch (e) { /* the cards of every board, as before */ }
+  const sources = first && first.sources && first.sources.length ? first.sources : META.sync_boards;
+  const cards = sources.filter((b) => META.boards[b]).map((board) => [board, META.boards[board]]).map(([board, he]) => {
+    const c = { board, he, was: "", top: 0, state: h("span", { class: "sbs" }), msg: h("div", { class: "sbm", dir: "auto" }, tx("מחכה לתורו")), count: h("div", { class: "sbc", dir: "auto" }), bar: h("i") };
+    c.el = h("div", { class: "sb idle", style: `--i: ${cards_n++}` }, h("div", { class: "sbh" }, h("span", { class: "chip b-" + board }, he), c.state), c.msg, h("div", { class: "sbar" }, c.bar), c.count);
     return c;
   });
   const other = h("div", { class: "muted", style: "margin-top:10px;font-size:13px" });
@@ -1075,7 +1112,12 @@ function syncing(pid, name) {
       if (state !== c.was) { c.was = state; c.el.className = "sb " + state; c.state.replaceChildren(...LABEL[state].map((x) => typeof x === "string" ? x : x.cloneNode())); }
       set(c.msg, m ? said(c, m) : state === "skip" ? "" : tx("מחכה לתורו"));
       set(c.count, c.sum && c.sum !== m ? said(c, c.sum) : "");
-      c.bar.style.width = (state === "done" ? 100 : state !== "work" ? 0 : prog ? Math.max(40, 40 + 60 * prog[1] / prog[2]) : c.sum ? 40 : 12) + "%";
+      c.msg.title = c.msg.textContent;   // two lines at most on the card; the whole step on hover
+      // The bar only moves forward while a board is read (a new stage with its own count started from 40% and made
+      // it jump back); done is full, a board that waits or failed keeps where it got to.
+      const want = state === "done" ? 100 : state === "work" ? (prog ? Math.max(40, 40 + 60 * prog[1] / prog[2]) : c.sum ? 40 : 12) : state === "idle" ? 0 : c.top;
+      c.top = state === "work" ? Math.max(c.top, Math.min(want, 96)) : want;
+      c.bar.style.width = c.top + "%";
     }
     set(other, rest.join(" · "));
   };
@@ -1099,7 +1141,7 @@ const passes = (a) => {
   const picked = ["shortlist", "contacted", "visit"].includes(a.status), x = F.x;
   if (F.news) return a.is_new || a.recent.length > 0;
   if (a.gone_since && !picked) return false;
-  if (F.fit === "fits" ? a.fit === "no" : F.fit === "no" ? a.fit !== "no" : false) return false;
+  if (F.fit === "fits" ? a.fit === "no" : F.fit === "sure" ? a.fit !== "yes" : F.fit === "no" ? a.fit !== "no" : false) return false;
   if (P.prefs.hoods.length && (F.area === "in" ? a.area !== "in" : F.area === "near" ? !["in", "near"].includes(a.area) : false)) return false;
   if (F.status === "todo" ? a.status : F.status === "picked" ? !picked : F.status === "rejected" ? a.status !== "rejected" : false) return false;
   if (F.q && ![a.street, a.hood, a.description, a.note, a.summary].join(" ").includes(F.q)) return false;
@@ -1319,6 +1361,11 @@ function linkBox(url, note) {
     h("a", { class: "btn ghost", target: "_blank", rel: "noopener", href: "https://wa.me/?text=" + encodeURIComponent(url) }, tx("וואטסאפ"))), note && h("div", { class: "muted" }, note));
 }
 
+// The boards hand out a small picture for their lists. The large view asks for the same photo in full: yad2's
+// image server gives the original with "?c=6" (its plain address is a 216 x 480 thumbnail), Madlan's resizer 1280.
+const fullPhoto = (src) => /^https:\/\/img\.yad2\.co\.il\/[^?]+$/.test(src) ? src + "?c=6"
+  : src.startsWith("https://images2.madlan.co.il/") ? src.replace("resize:height=640,width=640", "resize:height=1280,width=1280") : src;
+
 function gallery(a) {
   if (!a.images.length) return h("div", { class: "gallery none" }, tx("אין תמונות במודעה"));
   let at = 0;
@@ -1326,14 +1373,16 @@ function gallery(a) {
   const thumbs = h("div", { class: "thumbs" }, a.images.map((src, i) => h("img", { src, referrerPolicy: "no-referrer", loading: "lazy", role: "button", alt: tx`תמונה ${i + 1} מתוך ${a.images.length}`, onclick: () => show(i) })));
   const show = (i) => {
     at = (i + a.images.length) % a.images.length;
-    big.src = a.images[at];
+    big.src = fullPhoto(a.images[at]);
+    if (at + 1 < a.images.length) new Image().src = fullPhoto(a.images[at + 1]);  // the next one is ready when asked
     count.textContent = `${at + 1} / ${a.images.length}`;
     [...thumbs.children].forEach((t, n) => t.classList.toggle("on", n === at));
     thumbs.children[at].scrollIntoView({ block: "nearest", inline: "center" });
   };
   const el = h("div", { class: "gallery" },
-    h("div", { class: "gbig" }, h("a", { target: "_blank", rel: "noopener", onclick: (e) => { e.currentTarget.href = a.images[at]; } }, big), count,
-      a.images.length > 1 && h("button", { class: "nav next", onclick: () => show(at + 1), title: tx("הבאה") }, "‹"), a.images.length > 1 && h("button", { class: "nav prev", onclick: () => show(at - 1), title: tx("הקודמת") }, "›")),
+    h("div", { class: "gbig" }, h("a", { target: "_blank", rel: "noopener", onclick: (e) => { e.currentTarget.href = fullPhoto(a.images[at]); } }, big), count,
+      a.images.length > 1 && h("button", { class: "nav next", onclick: () => show(at + 1), title: tx("הבאה") }, h("span", { dir: "ltr" }, DIR === "rtl" ? "‹" : "›")),
+      a.images.length > 1 && h("button", { class: "nav prev", onclick: () => show(at - 1), title: tx("הקודמת") }, h("span", { dir: "ltr" }, DIR === "rtl" ? "›" : "‹"))),
     a.images.length > 1 && thumbs);
   show(0);
   el.step = (d) => show(at + d);
@@ -1372,11 +1421,24 @@ function aroundBox(a) {
   return h("div", { class: "pane" }, h("div", { class: "ptitle" }, tx("🚶 מה יש מסביב"), h("span", { class: "muted" }, tx("דקות הליכה, הערכה"))), el);
 }
 
+// The list rows of a board carry little. One press reads the board's own page of the ad (text, every feature,
+// photos, entry date), the way a person opens it; a sync reads only a share of them by itself.
+function readFullBtn(a) {
+  const b = a.boards.find((x) => !x.has_detail && META.boards[x.board]);
+  if (!b) return null;
+  return h("button", { class: "btn ghost readfull", title: tx("נפתח בלשונית ברקע ונסגר מיד"), onclick: async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true; btn.textContent = tx("קורא את המודעה המלאה…");
+    try { await api(`profiles/${P.id}/ads/${b.id}/detail`, {}); P = await api("profiles/" + P.id); draw(); select(a.id); }
+    catch (err) { toast(err.message, 9000); btn.disabled = false; btn.textContent = tx("📖 לקרוא את המודעה המלאה") + " · " + META.boards[b.board]; }
+  } }, tx("📖 לקרוא את המודעה המלאה") + " · " + META.boards[b.board]);
+}
+
 // One small pill per board that lists the flat, then where each part of the merged ad came from.
 function sources(a, ro) {
   const prices = new Set(a.boards.map((b) => b.price).filter(Boolean)), low = Math.min(...prices);
   const p = a.prov;
-  const where = p.location === "street" ? tx("לפי הכתובת (OpenStreetMap)") : p.location === "hood" ? tx("מרכז השכונה בלבד") : p.location ? tx("הנעץ של ") + META.boards[p.location] : tx("לא ידוע");
+  const where = p.location === "street" ? tx("לפי הכתובת (OpenStreetMap)") : p.location === "street_board" ? tx("לפי דירות אחרות באותו רחוב") : p.location === "hood" ? tx("מרכז השכונה בלבד") : p.location ? tx("הנעץ של ") + META.boards[p.location] : tx("לא ידוע");
   const from = [p.description && ["📝", tx("תיאור: ") + META.boards[p.description]], p.features.length && ["🧩", tx("מאפיינים: ") + p.features.map((b) => META.boards[b]).join(" + ")],
     ["📍", tx("מיקום: ") + where], p.insights && ["🏘️", tx("סביבה: מדלן") + (p.insights === "near" ? tx` (מודעה ${a.insights_from} מ' מכאן)` : "")],
     Object.keys(a.near).length && ["🚶", tx("הליכה: OpenStreetMap")], a.lat && ["📷", tx("מבט מהרחוב: Google")]].filter(Boolean);
@@ -1426,7 +1488,7 @@ function modal(a, opt = {}) {
       h("div", { class: "mhmain" }, h("div", { class: "l1" }, h("span", { class: "mprice" }, nis(a.price)), h("span", { class: "mfacts" }, factsOf(a))), h("div", { class: "muted" }, where.length ? where : tx("כתובת לא צוינה"))),
       h("div", { class: "mnav" },
         !ro && h("button", { class: "btn ghost", disabled: at <= 0, title: tx("הקודמת (חץ ימינה)"), onclick: () => select(list[at - 1].id) }, BACK),
-        !ro && at >= 0 && h("span", { class: "muted" }, `${at + 1} / ${list.length}`),
+        !ro && at >= 0 && h("span", { class: "muted mcount", dir: "ltr" }, `${at + 1} / ${list.length}`),
         !ro && h("button", { class: "btn ghost", disabled: at < 0 || at >= list.length - 1, title: tx("הבאה (חץ שמאלה)"), onclick: () => select(list[at + 1].id) }, FWD),
         !ro && h("button", { class: "btn", title: tx("סגירה (Esc)"), onclick: () => select(null) }, "✕"))),
       h("div", { class: "mhrow" }, chipsOf(a, true), sources(a, ro))),
@@ -1443,7 +1505,8 @@ function modal(a, opt = {}) {
         card(tx("מה כתב בעל הדירה"), "wide owner", a.summary && h("div", { class: "sum", dir: "auto" }, a.summary),
           (a.phones || []).length ? h("div", { class: "phones" }, h("span", { class: "muted" }, tx("מהמודעה שהדבקתם:")),
             a.phones.map((n) => h("a", { class: "btn ghost", href: "tel:" + n.replace(/-/g, ""), dir: "ltr" }, "📞 " + n))) : null,
-          h("div", { class: "txt", dir: "auto" }, a.description || (a.has_detail ? tx("לא נכתב תיאור.") : tx("המודעה המלאה עוד לא נקראה."))), a.furniture && h("div", { class: "muted", dir: "auto" }, "🛋️ " + a.furniture)),
+          h("div", { class: "txt", dir: "auto" }, a.description || (a.has_detail ? tx("לא נכתב תיאור.") : tx("המודעה המלאה עוד לא נקראה."))), a.furniture && h("div", { class: "muted", dir: "auto" }, "🛋️ " + a.furniture),
+          !ro && ME.owner && readFullBtn(a)),
         card(tx("התאמה לפרופיל"), "brief", h("div", { class: "fitline" }, h("b", { class: a.fit }, a.fit === "yes" ? tx("מתאימה") : a.fit === "maybe" ? tx("חסר מידע במודעה") : tx("לא עוברת את תנאי החובה"))),
           (a.no.length || a.unknown.length || a.warn.length) ? h("div", { class: "why" }, a.no.map((t) => h("span", { class: "chip bad" }, t)), a.unknown.map((t) => h("span", { class: "chip warn" }, t)), a.warn.map((t) => h("span", { class: "chip warn" }, t))) : null,
           a.why.map(([pts, t]) => h("div", { class: "kv" }, h("span", {}, t), h("b", { class: pts > 0 ? "plus" : "minus" }, (pts > 0 ? "+" : "") + pts)))),
@@ -1569,7 +1632,8 @@ function draw() {
   const tabs = h("div", { class: "seg tabs" }, h("button", { class: fav ? "" : "on", onclick: () => { F.tab = "all"; draw(); } }, tx("כל המודעות")),
     h("button", { class: fav ? "on" : "", onclick: () => { F.tab = "fav"; draw(); } }, tx`♥ המועדפות שלנו${favN ? " · " + favN : ""}`));
   document.querySelector(".bar").replaceChildren(tabs, ...(fav ? [h("span", { class: "muted" }, favN ? tx("כל מה שמישהו בחיפוש סימן, עם ההערות של כולם") : tx("עוד אין מועדפות. פותחים מודעה ולוחצים ♥"))] : [
-    seg("fit", [["fits", tx("מתאימות")], ["no", tx("לא עוברות")], ["all", tx("הכל")]]),
+    h("div", { class: "seg" }, [["sure", tx("מתאימות בוודאות"), tx("רק דירות שידוע שעוברות את כל תנאי החובה")], ["fits", tx("+ אולי"), tx("גם דירות שעוד לא ידוע עליהן משהו מתנאי החובה (למשל אם יש ממ\"ד). פתיחת המודעה וקריאת המודעה המלאה אומרות")], ["no", tx("לא עוברות"), ""], ["all", tx("הכל"), ""]]
+      .map(([v, t, tip]) => h("button", { class: F.fit === v && !F.news ? "on" : "", title: tip, onclick: () => { F.fit = v; F.news = false; draw(); } }, t))),
     P.prefs.hoods.length ? seg("area", [["in", tx("בשכונה")], ["near", tx("+ קרוב")], ["all", tx("כל העיר")]]) : null,
     seg("status", [["todo", tx("לבדוק")], ["picked", tx("סימנתי")], ["rejected", tx("פסלתי")], ["all", tx("הכל")]]),
     h("div", { class: "seg" }, h("button", { class: F.news ? "on" : "", onclick: () => { F.news = !F.news; draw(); } }, tx`מה חדש${news ? " · " + news : ""}`)),
@@ -1622,6 +1686,132 @@ function pasteDialog() {
     h("div", { class: "muted", style: "font-size:13px" }, tx("ראיתם דירה בפייסבוק, בוואטסאפ או בלוח שאנחנו לא קוראים? מדביקים את הטקסט, והיא מקבלת ציון, מקום על המפה והשוואה לשוק כמו כל מודעה. הטלפון שבמודעה נשמר אצלכם, כדי שתוכלו להתקשר, ושום דבר לא נשלח מהמחשב.")),
     text, link, h("div", { style: "display:flex;justify-content:flex-start" }, add)));
   text.focus();
+}
+
+// ---- sync only some sources ----
+function syncPick(pid) {
+  const fbOk = !!(ME.facebook && ME.facebook.on && (P.prefs.fb_groups || []).length);
+  const all = [...META.sync_boards, ...(fbOk ? ["facebook"] : [])];
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem("syncpick:" + pid) || "null"); } catch (e) { /* none kept */ }
+  const on = new Set((Array.isArray(saved) && saved.some((b) => all.includes(b)) ? saved : all).filter((b) => all.includes(b)));
+  const go_ = h("button", { class: "btn pop", disabled: !on.size, onclick: async () => {
+    const picked = all.filter((b) => on.has(b));
+    try { localStorage.setItem("syncpick:" + pid, JSON.stringify(picked)); } catch (e) { /* not kept */ }
+    closeDialog();
+    try { await api(`profiles/${pid}/sync`, { boards: picked }); syncing(pid, P.name); } catch (e) { toast(e.message); }
+  } }, tx("לסנכרן את מה שנבחר"));
+  const chips = h("div", { class: "pick" }, all.map((b) => {
+    const btn = h("button", { class: on.has(b) ? "on" : "", "aria-pressed": String(on.has(b)), onclick: () => {
+      if (on.has(b)) on.delete(b); else on.add(b);
+      btn.classList.toggle("on", on.has(b)); btn.setAttribute("aria-pressed", String(on.has(b))); go_.disabled = !on.size;
+    } }, META.boards[b]);
+    return btn;
+  }));
+  dialog(tx("מה לסנכרן?"), h("div", { class: "fbset" },
+    h("div", { class: "muted" }, tx("בוחרים מקורות. מה שלא נבחר נשאר עם המודעות שכבר יש לו. \"סנכרון\" הרגיל קורא את כולם.")),
+    chips,
+    !fbOk && ME.facebook && h("div", { class: "muted" }, tx("פייסבוק לא ברשימה: הוא כבוי, או שאין קבוצות בחיפוש הזה. "),
+      h("a", { href: "#", onclick: (e) => { e.preventDefault(); fbDialog(); } }, tx("להגדרות פייסבוק"))),
+    h("div", {}, go_)));
+}
+
+// ---- Facebook groups: off until the person read the risks and agreed (at the bottom of this window) ----
+// The settings, what we did to make it safer, the risks and the known limits come first; the agreement last.
+async function fbDialog() {
+  try { ME = await api("me"); } catch (e) { toast(e.message); return; }
+  const fb = ME.facebook;
+  if (!fb) return;
+  const onBoard = !!(P && location.hash.startsWith("#/p/" + P.id));
+  let groups = onBoard ? [...(P.prefs.fb_groups || [])] : [];
+  const posts = { 4: 15, 8: 30, 12: 45 };
+  const set = async (body) => { try { ME.facebook = await api("facebook", body); fbDialog(); } catch (e) { toast(e.message); } };
+  const li = (t) => h("li", {}, t);
+  const section = (title, ...kids) => h("div", { class: "fbsec" }, h("b", {}, title), ...kids);
+
+  const state = fb.on
+    ? h("div", { class: "fbstate on" }, "🟢 ", tx("פעיל"), fb.agreed ? tx(" · אושר ב-") + when(fb.agreed) : "")
+    : h("div", { class: "fbstate" }, "⚪ ", tx("כבוי. התוסף לא נוגע בפייסבוק."));
+  const stopped = fb.stopped && h("div", { class: "fbalert", role: "alert" },
+    h("b", {}, tx("⚠️ הקריאה נעצרה וכובתה מעצמה")), " ", when(fb.stopped.at), h("br"), fb.stopped.why, h("br"),
+    tx("לפני שמפעילים שוב: פתחו את פייסבוק בעצמכם, ובדקו שהחשבון תקין ושאין אזהרה."));
+  const ext = fb.on && !fb.ext && h("div", { class: "fbalert" },
+    h("b", {}, tx("שלב אחרון: להתקין את התוסף של פייסבוק")), h("br"),
+    tx("זה תוסף נפרד, כדי שהתוסף הראשי ימשיך לגעת רק בארבעת הלוחות. ב-chrome://extensions (מצב מפתח דלוק): \"טעינת פריט unpacked\" (Load unpacked) ובוחרים את התיקייה extension-facebook שבתיקיית האפליקציה. כרום יראה שהוא מקבל גישה ל-facebook.com ולממשק הניפוי. בלי התוסף הזה שום דבר לא נקרא."), h("br"),
+    h("span", { class: "muted" }, tx("(אחרי ההתקנה: לרענן את הדף הזה)")));
+
+  // the search's groups
+  let groupBox = null;
+  if (onBoard) {
+    const input = h("input", { type: "text", dir: "ltr", placeholder: "https://www.facebook.com/groups/..." });
+    const save = async (list) => {
+      try { const r = await api(`profiles/${P.id}/facebook`, { groups: list }); P.prefs.fb_groups = r.groups; groups = [...r.groups]; fbDialog(); }
+      catch (e) { toast(e.message); }
+    };
+    groupBox = section(tx("הקבוצות של החיפוש הזה"),
+      h("div", { class: "muted" }, tx`עד ${fb.choices.groups} קבוצות. רק קבוצות שאתם חברים בהן. עדיף קבוצה של העיר שלכם: פוסט שמזכיר עיר אחרת לא נכנס.`
+        + " " + tx("שם הקבוצה מופיע אחרי הקריאה הראשונה שלה.")),
+      groups.length ? h("ul", { class: "fbgroups" }, groups.map((g, i) => h("li", {},
+        h("a", { href: g, target: "_blank", rel: "noopener", dir: "auto", title: g }, h("bdi", {}, fb.names[g] || tx("קבוצה"))),
+        h("span", { class: "muted fbid", dir: "ltr" }, g.replace("https://www.facebook.com/groups/", "").replace(/\/$/, "")),
+        h("span", { class: "muted" }, fb.read[g] ? tx(" · נקראה ") + ago(fb.read[g]) : tx(" · עוד לא נקראה")),
+        h("button", { class: "btn ghost", title: tx("להסיר את הקבוצה"), onclick: () => save(groups.filter((_, j) => j !== i)) }, "✕"))))
+        : h("div", { class: "muted" }, tx("עוד אין קבוצות.")),
+      groups.length < fb.choices.groups && h("div", { class: "fbadd" }, input,
+        h("button", { class: "btn ghost", onclick: () => { if (input.value.trim()) save([...groups, input.value.trim()]); } }, tx("הוספה"))));
+  }
+
+  const pace = section(tx("קצב"),
+    h("div", { class: "fbrow" }, h("span", {}, tx("כל קבוצה נקראת לכל היותר")),
+      h("div", { class: "seg" }, fb.choices.rest.map((n) => h("button", { class: fb.rest === n ? "on" : "", "aria-pressed": String(fb.rest === n), onclick: () => set({ rest: n }) },
+        n === 24 ? tx("פעם ביום") : tx`פעם ב-${n} שעות`)))),
+    h("div", { class: "fbrow" }, h("span", {}, tx("עומק בכל קריאה")),
+      h("div", { class: "seg" }, fb.choices.steps.map((n) => h("button", { class: fb.steps === n ? "on" : "", "aria-pressed": String(fb.steps === n), onclick: () => set({ steps: n }) },
+        tx`${n} גלילות (כ-${posts[n]} פוסטים)`)))),
+    h("div", { class: "muted" }, tx("פחות זה בטוח יותר. הקריאה רצה יחד עם הסנכרון של החיפוש, וגם בבדיקה האוטומטית אם היא דלוקה.")));
+
+  const safe = section(tx("מה עשינו כדי לצמצם את הסיכון"), h("ul", {},
+    li(tx("כבוי כברירת מחדל. נדלק רק אחרי האישור שלכם כאן, ורק אם התקנתם בעצמכם תוסף נפרד לפייסבוק. התוסף הראשי ממשיך לגעת רק בארבעת הלוחות.")),
+    li(tx("קורא רק את הקבוצות שבחרתם, עם החשבון שכבר מחובר בכרום שלכם. אף סיסמה לא נשמרת ולא מוקלדת.")),
+    li(tx("לאט, כמו אדם שגולש: גלילה כל 3 עד 4 שניות, קבוצה אחת בכל פעם עם הפסקה ביניהן, וכל קבוצה לכל היותר בקצב שבחרתם.")),
+    li(tx("לא לוחץ על שום דבר מלבד \"ראה עוד\" בתוך פוסט. לא מגיב, לא שולח, לא מצטרף לקבוצות, ולא עוקף שום הגנה של פייסבוק.")),
+    li(tx("נעצר ונכבה מעצמו ברגע שפייסבוק מציג אזהרה, בקשת כניסה או בדיקת אבטחה, וקופצת התראה.")),
+    li(tx("לא שומר שמות של כותבים, מספרי טלפון או קישורי וואטסאפ. פוסטים של מחפשי דירה, חדרים בדירת שותפים ומשרדים לא נכנסים.")),
+    li(tx("הלשונית של הקבוצה נפתחת ברקע ונסגרת בסוף הקריאה. הכל נשאר במחשב שלכם, שום דבר לא נשלח אלינו."))));
+
+  const risks = section(tx("הסיכונים, בלי ייפוי"), h("ul", {},
+    li(tx("תנאי השימוש של פייסבוק אוסרים איסוף אוטומטי. גם בקצב איטי פייסבוק יכול לזהות את זה, ולהזהיר, להגביל פעולות או לחסום את החשבון, לזמן מה או לתמיד.")),
+    li(tx("הסיכון הוא על חשבון הפייסבוק שמחובר בכרום. אם החשבון חשוב לכם לעבודה או לעסק, עדיף לא להפעיל, או להשתמש בכפתור \"＋ מודעה\" ולהדביק פוסטים ידנית.")),
+    li(tx("כדי שהקבוצה תיטען ברקע, התוסף של פייסבוק משתמש בממשק הניפוי של כרום (debugger), רק על הלשונית של הקבוצה ורק בזמן הקריאה. כרום מציג אז פס \"התחיל לנפות באגים\". זו הרשאה רחבה, ולכן היא בתוסף נפרד שמתקינים רק אם רוצים, ומסירים בכל רגע.")),
+    li(tx("את הפוסטים כותבים אנשים פרטיים. מה עושים עם המידע ואיך פונים אליהם, באחריותכם."))));
+
+  const limits = section(tx("מגבלות ידועות"), h("ul", {},
+    li(tx("כל קריאה רואה רק את הפוסטים החדשים בראש הקבוצה, לא את כל ההיסטוריה.")),
+    li(tx("טקסט חופשי נקרא חלקית: בבדיקה על 28 פוסטים של דירות, מחיר וחדרים נקראו ב-25, רחוב ב-20 (5 מהם לא נכונים), מספר בית רק ב-5.")),
+    li(tx("המיקום על המפה לפי הרחוב או השכונה שבטקסט, ולפעמים רק מרכז השכונה או העיר.")),
+    li(tx("פוסט בלי תמונה לא תמיד מקבל קישור לפוסט. התמונות של פייסבוק מפסיקות להיטען אחרי כמה ימים.")),
+    li(tx("דירה מפוסט לא מסומנת \"ירדה מהלוח\": בקבוצה אין דרך לדעת שהיא כבר הושכרה או נמכרה.")),
+    li(tx("פייסבוק משנה את האתר שלו לעתים קרובות. ביום שזה קורה, הקריאה יכולה להחזיר 0 פוסטים עד שנעדכן.")),
+    li(tx("רק קבוצות, לא Marketplace. נבדק עד עכשיו על שתי קבוצות בלבד, במחשב אחד.")),
+    li(tx("מספר הפוסטים בכל קריאה תלוי במה שפייסבוק טוען: לפעמים פחות ממה שנבחר."))));
+
+  let agreeBox;
+  if (fb.on) {
+    agreeBox = h("div", { class: "fbagree" }, h("button", { class: "btn", onclick: () => set({ on: false }) }, tx("לכבות את קריאת פייסבוק")),
+      h("span", { class: "muted" }, " " + tx("כדי להסיר גם את ההרשאות מכרום: ב-chrome://extensions מסירים את \"לוח אחד: קבוצות פייסבוק\".")));
+  } else {
+    const ok = h("input", { type: "checkbox", id: "fbok" });
+    const go_ = h("button", { class: "btn pop", disabled: true, onclick: () => ok.checked && set({ on: true, agree: fb.risk }) }, tx("אני מסכים/ה, להפעיל"));
+    ok.onchange = () => { go_.disabled = !ok.checked; };
+    agreeBox = h("div", { class: "fbagree caution", role: "group", "aria-label": tx("אישור אחריות") },
+      h("b", {}, tx("⚠️ לפני שמפעילים")),
+      h("label", { for: "fbok" }, ok, h("span", {}, tx("קראתי את כל מה שלמעלה. אני מבין/ה שתנאי השימוש של פייסבוק אוסרים קריאה אוטומטית ושהסיכון הוא על החשבון שלי, ואני מפעיל/ה את זה על אחריותי בלבד."))),
+      go_);
+  }
+  dialog(tx("קבוצות פייסבוק"), h("div", { class: "fbset" },
+    h("div", { class: "muted" }, tx("לוח אחד יכול לקרוא קבוצות פייסבוק של דירות שבחרתם, בכרום שלכם ועם החשבון שמחובר בו, ולהפוך פוסטים של דירות למודעות על הלוח.")),
+    state, stopped, ext, groupBox, pace, safe, risks, limits, agreeBox));
+  document.querySelector("#dlg .dcardbox")?.classList.add("wide");
 }
 
 // ---- what a sync changed ----
@@ -1722,8 +1912,12 @@ async function board(pid, refit) {
           onclick: async (e) => { try { await api(`boards/${b}/retry`, {}); e.target.textContent = tx("ננסה בסנכרון הבא"); e.target.disabled = true; } catch (err) { toast(err.message); } } }, tx("פתרתי")))),
       h("button", { class: "btn ghost people", onclick: shareDialog, title: tx("מי בחיפוש, הזמנות, מכשירים") }, P.people.map((x) => h("span", { class: "bub" + (x.id === ME.person ? " me" : "") }, x.name[0])), tx(" שיתוף")),
       ME.owner && h("button", { class: "btn ghost", onclick: pasteDialog, title: tx("להוסיף מודעה שראיתם במקום אחר: מדביקים את הטקסט שלה") }, tx("＋ מודעה")),
+      ME.owner && ME.facebook && h("button", { class: "btn ghost", onclick: fbDialog, title: tx("קבוצות פייסבוק: הגדרות, סיכונים, הפעלה") },
+        (ME.facebook.stopped ? "⚠️ " : ME.facebook.on ? "🟢 " : "") + tx("פייסבוק") + ((P.prefs.fb_groups || []).length ? ` (${P.prefs.fb_groups.length})` : "")),
       ME.owner && h("button", { class: "btn ghost", onclick: () => go(`#/p/${pid}/edit`) }, tx("עריכה")),
-      ME.owner && h("button", { class: "btn pop", onclick: async () => { try { const q = await api(`profiles/${pid}/sync`, {}); if (q.fresh) toast(tx`המודעות של העיר נקראו לפני ${Math.max(1, Math.round(P.shared.age_hours))} שעות. נקראות שוב כל ${P.shared.fresh_hours} שעות`); else syncing(pid, P.name); } catch (e) { toast(e.message); } } }, P.shared ? tx("רענון העיר") : tx("סנכרון"))),
+      ME.owner && h("span", { class: "syncgrp" },
+        h("button", { class: "btn pop", onclick: async () => { try { const q = await api(`profiles/${pid}/sync`, {}); if (q.fresh) toast(tx`המודעות של העיר נקראו לפני ${Math.max(1, Math.round(P.shared.age_hours))} שעות. נקראות שוב כל ${P.shared.fresh_hours} שעות`); else syncing(pid, P.name); } catch (e) { toast(e.message); } } }, P.shared ? tx("רענון העיר") : tx("סנכרון")),
+        !P.shared && h("button", { class: "btn pop more", title: tx("לבחור מה לסנכרן"), "aria-label": tx("לבחור מה לסנכרן"), onclick: () => syncPick(pid) }, "▾"))),
     extNote(),
     h("div", { class: "bar" }), h("div", { class: "panelwrap" }),
     h("div", { class: "main" + (SALE() ? " sale" : "") }, h("div", { class: "list enter" }), h("div", { class: "frame" }, h("div", { class: "tape" }, tx("המפה של ") + P.name), h("div", { id: "map" }), h("div", { class: "layers" })))));

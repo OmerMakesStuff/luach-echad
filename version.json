@@ -1,7 +1,41 @@
 {
-  "version": "1.2.1",
-  "date": "2026-11-22",
+  "version": "1.2.2",
+  "date": "2026-11-30",
   "releases": [
+    {
+      "version": "1.2.2",
+      "date": "2026-11-30",
+      "he": [
+        "קבוצות פייסבוק (כבוי עד שמפעילים, על אחריותכם): עד 5 קבוצות בחיפוש, קצב ועומק לבחירה, ופוסטים של דירות נכנסים ללוח. לפני ההפעלה החלון מסביר מה עשינו כדי לצמצם את הסיכון, את הסיכונים לחשבון ואת המגבלות הידועות",
+        "ממ\"ד כתנאי חובה מסנן נכון: עד עכשיו יד2 החזירה רק 200 דירות עם ממ\"ד לכל שאלה, ודירות עם ממ\"ד שמעבר לזה נפסלו בטעות. עכשיו כל הדירות נקראות (בפתח תקווה: 268 במקום 200)",
+        "גם בקומו ובהומלס: המודעות שם לא אומרות אם יש מקלט (והומלס גם לא אם הדירה נגישה), ועד עכשיו דירות שם נפסלו בגלל זה. עכשיו כתוב \"לא ידוע\" במקום לפסול",
+        "\"חובה: אחד מאלה\": לחיצה שלישית על מאפיין בשאלון. למשל ממ\"ד או מקלט, ומספיק אחד מהם",
+        "\"מתאימות בוודאות\" בלוח: רק דירות שידוע שעוברות את כל תנאי החובה. \"+ אולי\" מוסיף את אלה שעוד חסר עליהן מידע, וכתוב בדיוק מה חסר",
+        "עד 24 תמונות למודעה (היו 12)",
+        "מיקום על המפה: דירות מקומו והומלס שנשארו במרכז השכונה מקבלות את הרחוב שלהן, לפי דירות אחרות באותו רחוב או בניסיון נוסף מול המפה (בפתח תקווה ובראשון: 56 מתוך 107 מיד)",
+        "אותה דירה בכמה לוחות מזוהה גם כשהרחוב כתוב אחרת (שיינקין / שינקין, העינבל / הענבל)",
+        "תמונות חדות: התמונה הגדולה במודעה נטענת בגודל מלא מיד2 וממדלן (עד עכשיו תמונה קטנה מוגדלת)",
+        "כפתור ברור \"לקרוא את המודעה המלאה\" בכל מודעה שעוד לא נקראה: תיאור, כל המאפיינים, תאריך כניסה. הסנכרון קורא קודם את המודעות שההתאמה שלהן תלויה בזה",
+        "\"לא מתאים לשומרי שבת\" כבר לא נקרא כאילו המודעה מיועדת לשומרי שבת (קריאת שלילה בטקסט של בעל הדירה)",
+        "שכונה שכתובה אחרת בלוח (קריית / קרית) נחשבת לשכונה שבחרתם",
+        "גודל דירה של 1 או 12 מ\"ר (טעות הקלדה של בעל הדירה) נחשב לא ידוע, ולא פוסל את הדירה או מעוות את המחיר למ\"ר"
+      ],
+      "en": [
+        "Facebook groups (off until you switch it on, at your own risk): up to 5 groups per search, a pace and depth you choose, and flat posts join the board. Before switching on, the window explains what we did to lower the risk, the risks to the account and the known limits",
+        "A safe room as a must filters right: yad2 answered only 200 flats with a safe room per question, and flats with one beyond that were wrongly ruled out. Now all of them are read (Petah Tikva: 268 instead of 200)",
+        "Komo and Homeless too: their ads never say whether there is a shelter (Homeless also not whether the flat is accessible), and flats there were ruled out for it. Now they read \"not known\" instead",
+        "\"Must: one of these\": a third click on a feature in the questionnaire. A safe room or a shelter, say, and one of them is enough",
+        "\"Sure fits\" on the board: only flats known to meet every must. \"+ maybe\" adds the ones still missing a detail, and says exactly which",
+        "Up to 24 photos per ad (was 12)",
+        "Map position: Komo and Homeless flats left at their neighbourhood's centre now get their street, from other flats on the same street or by asking the map again (Petah Tikva and Rishon: 56 of 107 at once)",
+        "The same flat on several boards is matched also when the street is spelled differently (Shenkin / Sheinkin)",
+        "Sharp photos: the large photo in an ad loads in full size from yad2 and Madlan (until now a small picture blown up)",
+        "A clear \"Read the full ad\" button on every ad not read yet: text, every feature, entry date. A sync reads first the ads whose fit depends on it",
+        "\"Not for Shabbat observers\" is no longer read as an ad for Shabbat observers (negations in the owner's text)",
+        "A neighbourhood a board spells differently (Kiryat / Qiryat) counts as the one you chose",
+        "A flat size of 1 or 12 m² (the owner's typo) counts as unknown, instead of ruling the flat out or skewing the price per m²"
+      ]
+    },
     {
       "version": "1.2.1",
       "date": "2026-11-22",
@@ -35,7 +69,7 @@
         "מדלן: שש ערים שמדלן מאיית אחרת (יקנעם עילית, טירת כרמל, נוף הגליל, כוכב יאיר, עספיא, בני עי\"ש) מחזירות עכשיו מודעות, ומקום שמדלן לא מכיר כבר לא נחשב תקלה.",
         "ניסוח: \"מחיר לא צוין\" במקום ריק, \"קומה 3 מתוך 4\", \"קומה אחרונה\", \"קומת קרקע\", \"דירה אחת נוספה\" ולא \"1 נוספו\", ובכרטיס החיפוש מה ביקשתם במילים.",
         "פרטים קטנים: דגל ליד השם, פסי גלילה דקים ושקופים, \"מה השתנה\" בלי אפסים, השכונות של כל עיר ליד העיר שלה, הערה על מודעה שכתוב בה בבירור מי רואה אותה, וחלון \"מה השתנה\" שחוזר אחרי שסוגרים מודעה שנפתחה ממנו.",
-        "\"על לוח אחד\" בתחתית המסך: הגרסה, תנאי השימוש ודרכי יצירת קשר, וכפתור \"סייעתי לך? מוזמנים לזרוק חטיף :)\".",
+        "\"על לוח אחד\" בתחתית המסך: הגרסה, תנאי השימוש ודרכי יצירת קשר, וכפתור \"קנו לי קפה\".",
         "תנאי שימוש קצרים, בתוך האפליקציה ובמדריך: מה מותר, מה האחריות שלכם, ומה רץ לבד."
       ],
       "en": [
@@ -56,7 +90,7 @@
         "Madlan: six towns that Madlan spells its own way (Yokneam Illit, Tirat Carmel, Nof HaGalil, Kochav Yair, Isfiya, Bnei Ayish) now return ads, and a place Madlan does not list is no longer counted as a failure.",
         "Wording: \"Price not given\" instead of a blank, \"floor 3 of 4\", \"top floor\", \"ground floor\", \"1 flat added\" instead of \"1 added\", and the search card says what you asked for in words.",
         "Small things: a flag next to the name, thin see-through scrollbars, \"what changed\" without zeros, each city's neighbourhoods next to it, a note field that says plainly who sees it, and a \"what changed\" window that comes back after you close an ad opened from it.",
-        "\"About\" at the bottom of the screen: the version, the terms of use and how to get in touch, and a \"Did it help? Toss me a snack :)\" button.",
+        "\"About\" at the bottom of the screen: the version, the terms of use and how to get in touch, and a \"Buy me a coffee\" button.",
         "Short terms of use, in the app and in the guide: what is allowed, what is your responsibility, and what runs by itself."
       ]
     }

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "לוח אחד: קבוצות פייסבוק",
+  "short_name": "לוח אחד פייסבוק",
+  "version": "1.0.0",
+  "description": "תוסף נפרד ולא חובה של לוח אחד: קורא לאט קבוצות פייסבוק של דירות שבחרת באפליקציה. תנאי השימוש של פייסבוק אוסרים קריאה אוטומטית: הסיכון לחשבון הוא שלך. לא נוגע בשום אתר אחר.",
+  "minimum_chrome_version": "116",
+  "icons": { "48": "icon-48.png", "128": "icon-128.png" },
+  "permissions": ["debugger", "scripting", "alarms", "storage"],
+  "host_permissions": ["https://www.facebook.com/*", "http://127.0.0.1:7461/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1:7461/*", "http://localhost:7461/*"],
+      "js": ["wake.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

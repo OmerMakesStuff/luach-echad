@@ -27,6 +27,8 @@ If you download and use it, these are the terms:
   known to hold until), and a monthly payment at the average interest the Bank of Israel publishes. They can get
   old: "System status" at the bottom of the screen shows when each was last updated. Before deciding: a mortgage
   advisor, a lawyer and an appraiser.
+- **Facebook groups** stay off until you switch them on yourself, after the warning. Facebook's terms forbid
+  automated reading: switching it on, and the risk to the account, are yours alone.
 - **Contacting the owner** is something you do yourself, on the board. The app sends no messages and keeps no phone
   numbers from the boards.
 - **What runs by itself:** the automatic check (only if you switched it on, and only while the app and the browser
@@ -77,8 +79,8 @@ boards wrote (streets, neighbourhoods, the ad's text) stays in Hebrew. The Hebre
 see before switching.
 
 1. **A new profile.** Click "+ פרופיל חדש" and answer the questionnaire: rent or buy, city, neighbourhoods, budget,
-   rooms, what is a must and what is a plus. A profile is one search of one person, to rent or to buy. You can
-   have several.
+   rooms, what is a must and what is a plus. "Must: one of these" marks a few things of which one is enough (a
+   safe room or a shelter, say). A profile is one search of one person, to rent or to buy. You can have several.
 2. **Sync ("סנכרון").** The app opens a background tab in Chrome for each board (up to four), reads the boards side by
    side, each at the pace of an ordinary visitor, and closes each board's tab the moment its reading ends. A few
    minutes in all. Chrome has to stay open, and you can keep working in it meanwhile.
@@ -116,6 +118,17 @@ see before switching.
     (the Bank of Israel interest, each board, the extension, the searches, the automatic check, places around, the
     version check). When something did not update or failed, the link is marked ⚠️, and the app goes on with the
     last copy it kept. A buyer's card also says so when the interest is old.
+15. **Facebook groups (off until you switch it on, at your own risk).** The "Facebook" button on a search's board:
+    up to 5 flat groups you are a member of, a pace (each group at most once in 2 to 24 hours) and a depth (4 to 12
+    scrolls). Everything else is written there before you switch it on: what we did to lower the risk, the risks
+    and the known limits. It switches on only at the bottom of that window, after you tick "I have read this and
+    switch it on at my own responsibility"; then you install a separate extension, "לוח אחד: קבוצות פייסבוק" (the
+    `extension-facebook` folder, the same way as the main one), which gets access to facebook.com and to the
+    debugger. The main extension stays with the four boards. **The risk:** Facebook's terms forbid automated reading, and Facebook can warn, limit or block
+    the account signed in to Chrome. Reading is slow, presses nothing but "See more", keeps no names or phone
+    numbers, and stops and switches itself off when Facebook shows a warning. Posts offering a flat to rent (or to
+    buy, in a buy search) join the board like a pasted ad; posts by people looking for a flat, rooms and offices do
+    not. Tested on two groups only. Without any risk: "＋ Ad" and paste by hand.
 
 Contacting the owner is something you do yourself, on the board.
 
@@ -195,6 +208,10 @@ The extension was built only for this app:
 
 - **Access to four sites only:** `yad2.co.il`, `madlan.co.il`, `komo.co.il`, `homeless.co.il`, and the app itself at
   `127.0.0.1:7461`. It cannot see or touch any other site or tab.
+- **Facebook is another extension:** this one does not touch Facebook. Whoever chose to read groups installs a
+  separate extension, "לוח אחד: קבוצות פייסבוק" (`extension-facebook`), with access to `facebook.com` and to the
+  debugger. It uses the debugger only on the group's tab and only while it is read, so the tab loads in the
+  background, and detaches right after. Removing it in `chrome://extensions` gives the permissions back to Chrome.
 - **Four actions only:** open a page of one of the boards in a background tab of its own (one per board), read the
   ads from it, close that tab when the reading ends, and show a notification. Its tabs always open in the
   background and never take the screen.
@@ -265,4 +282,4 @@ the shell commands, the local interface and the rules it has to keep.
 
 ## 🍪 Enjoyed the app?
 
-The app is free and stays free. **[Did it help? Toss me a snack :)](https://treat.dogware.ai/)**
+The app is free and stays free. **[Buy me a coffee](https://coffee.avniyay.in/)**

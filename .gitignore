@@ -19,5 +19,6 @@
 !/version.json
 !/ui/
 !/extension/
+!/extension-facebook/
 __pycache__/
 *.pyc

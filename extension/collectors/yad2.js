@@ -54,7 +54,7 @@ globalThis.__luachCollectors.yad2 = async (JOB) => {
     city: a.address?.city?.text ?? null, hood: a.address?.neighborhood?.text ?? null,
     street: a.address?.street?.text ?? null, houseNo: a.address?.house?.number ?? null,
     floor: a.address?.house?.floor ?? null, lat: a.address?.coords?.lat ?? null, lon: a.address?.coords?.lon ?? null,
-    images: (a.metaData?.images || (a.metaData?.coverImage ? [a.metaData.coverImage] : [])).slice(0, 12),
+    images: (a.metaData?.images || (a.metaData?.coverImage ? [a.metaData.coverImage] : [])).slice(0, 24),
     agency: a.customer?.agencyName ?? null, approvedAt: a.dates?.approvedAt ?? null, onMap: false,
     priceBefore: a.priceBeforeTag ?? null,
   });
@@ -97,19 +97,56 @@ globalThis.__luachCollectors.yad2 = async (JOB) => {
   }
 
   // The map answers with up to 200 located ads per request; with a feature filter it tells which ads have it.
-  const mapUrl = (extra) => `https://gw.yad2.co.il/realestate-feed/${DEAL}/map?` + new URLSearchParams({ ...params, ...extra });
-  const features = {};
+  // At 200 the answer is cut: an ad missing from it may still have the feature. For the features the search
+  // insists on (JOB.wholeFeatures) such a map is asked again in price bands until every band is under the cap;
+  // the map's own per-neighbourhood counts (clusters) tell whether the bands together hold them all.
+  const MAP_CAP = 200, BAND_ASKS = 8;
+  const mapUrl = (extra) => `https://gw.yad2.co.il/realestate-feed/${DEAL}/map?` + new URLSearchParams(
+    Object.fromEntries(Object.entries({ ...params, ...extra }).filter(([, v]) => v !== null && v !== undefined && v !== "")));
+  const askMap = async (extra) => {
+    const j = await getJson(mapUrl(extra), { credentials: "include" });
+    await sleep(PAUSE);
+    return j?.data?.markers ? j.data : null;
+  };
+  const counted = (d) => (d.clusters || []).reduce((s, c) => s + (c.docCount || 0), 0);
+  const inBands = async (f, first) => {
+    const got = new Set(first.markers.map((m) => m.token));
+    const lo0 = params.minPrice ? +params.minPrice : null, hi0 = params.maxPrice ? +params.maxPrice : null;
+    const queue = [[lo0, hi0, first.markers]];
+    let asks = 0;
+    while (queue.length) {
+      const [lo, hi, sample] = queue.shift();
+      const ps = sample.map((m) => m.price).filter((x) => x > 0 && (lo === null || x >= lo) && (hi === null || x <= hi)).sort((a, b) => a - b);
+      let mid = ps[Math.floor(ps.length / 2)];
+      if (mid !== undefined && hi !== null && mid >= hi) mid = hi - 1;
+      if (mid === undefined || (lo !== null && mid < lo) || asks + 2 > BAND_ASKS) return false;
+      for (const [a, b] of [[lo, mid], [mid + 1, hi]]) {
+        asks++;
+        const d = await askMap({ [f]: "1", minPrice: a === null ? null : String(a), maxPrice: b === null ? null : String(b) });
+        if (!d) return false;
+        d.markers.forEach((m) => got.add(m.token));
+        take(d.markers, true);
+        if (d.markers.length >= MAP_CAP) queue.push([a, b, d.markers]);
+      }
+    }
+    return got.size >= counted(first) ? [...got] : false;
+  };
+  const features = {}, featuresCut = [];
   let mapOk = false;
   if (!JOB.noMap) {   // one part of a larger search: the lists only, the map was asked for the whole search
-    const base = await getJson(mapUrl({}), { credentials: "include" });
-    mapOk = !!base?.data?.markers;
-    take(base?.data?.markers, true);
-    await sleep(PAUSE);
+    const base = await askMap({});
+    mapOk = !!base;
+    take(base?.markers, true);
     for (const f of JOB.features || []) {
-      const j = await getJson(mapUrl({ [f]: "1" }), { credentials: "include" });
-      if (j?.data?.markers) { features[f] = j.data.markers.map((m) => m.token); take(j.data.markers, true); }
-      await sleep(PAUSE);
+      const d = await askMap({ [f]: "1" });
+      if (!d) continue;
+      features[f] = d.markers.map((m) => m.token);
+      take(d.markers, true);
+      if (d.markers.length < MAP_CAP) continue;
+      const all = (JOB.wholeFeatures || []).includes(f) ? await inBands(f, d) : false;
+      if (all) features[f] = all; else featuresCut.push(f);
     }
   }
-  return { total, totalPages, pagesRead, complete: pagesRead === totalPages, tooBig, mapOk, ads: Object.values(ads), features, errors };
+  return { total, totalPages, pagesRead, complete: pagesRead === totalPages, tooBig, mapOk, ads: Object.values(ads), features, featuresCut,
+    mapCap: MAP_CAP, errors };
 };
