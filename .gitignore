@@ -1,24 +1,16 @@
-# Only what is listed below is published. Everything else in this folder stays on this computer:
-# data/ (your searches, ads, people, keys), local settings, old versions, notes.
-/*
-!/.gitignore
-!/README.md
-!/README.en.md
-!/AGENTS.md
-!/LICENSE.md
-!/app.py
-!/boards.py
-!/people.py
-!/cities.json
-!/start.cmd
-!/start-lan.cmd
-!/start.sh
-!/update.py
-!/update.cmd
-!/update.sh
-!/version.json
-!/ui/
-!/extension/
-!/extension-facebook/
+# Local data and config
+data/
+local_settings.py
+_old_v1/
+
+# Packages
+dist/
+
+# Python bytecode
 __pycache__/
 *.pyc
+
+# OS metadata
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
